@@ -60,7 +60,9 @@ object MapsNavParser {
 
         val lower = instruction.lowercase(Locale.ROOT)
         val gps = if ("gps" in lower || "signal" in lower) TbtFrame.GPS_SEARCHING else TbtFrame.GPS_ACTIVE
-        val (turn, exit) = ManeuverParser.parse(instruction)
+        val parsed = ManeuverParser.parseDetailed(instruction)
+        val turn = parsed.turn
+        val exit = parsed.exit
         val clusterText = clusterText(instruction)
 
         val eta = parseEta(raw.subText) ?: parseEta(text.takeIf { it != instruction })
@@ -80,7 +82,18 @@ object MapsNavParser {
             etaMinute = min,
             etaIsAm = am,
             gpsStatus = gps,
+            road = roadName(instruction),
+            turnConfident = parsed.confident,
         )
+    }
+
+    /** Road / landmark part of an instruction, or "" when there is none. */
+    fun roadName(instruction: String): String {
+        for (r in ROAD) {
+            val road = r.find(instruction)?.groupValues?.get(1)?.trim()
+            if (!road.isNullOrEmpty()) return road
+        }
+        return ""
     }
 
     private fun isPureDistance(s: String): Boolean {
@@ -157,7 +170,20 @@ object ManeuverParser {
     /** India drives on the left, so roundabouts are clockwise by default. */
     var leftHandTraffic = true
 
-    fun parse(instruction: String): Pair<Turn, Int> {
+    /** [confident] is false when the turn was guessed (generic "continue", bare left/right, default). */
+    data class Parsed(val turn: Turn, val exit: Int, val confident: Boolean)
+
+    fun parse(instruction: String): Pair<Turn, Int> = parseDetailed(instruction).let { it.turn to it.exit }
+
+    fun parseDetailed(instruction: String): Parsed {
+        val r = parseInner(instruction)
+        val s = instruction.lowercase(Locale.ROOT)
+        val weak = r.first == Turn.STRAIGHT ||
+            (r.first == Turn.TURN_LEFT || r.first == Turn.TURN_RIGHT) && !s.contains("turn")
+        return Parsed(r.first, r.second, !weak)
+    }
+
+    private fun parseInner(instruction: String): Pair<Turn, Int> {
         val s = instruction.lowercase(Locale.ROOT)
         fun has(vararg w: String) = w.any { it in s }
         val left = Regex("""\bleft\b""").containsMatchIn(s)

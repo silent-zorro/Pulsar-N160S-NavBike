@@ -98,6 +98,7 @@ object TbtFrame {
         roundaboutExit: Int,
         text: String?,
         gpsStatus: Int = GPS_ACTIVE,
+        takeMeHomeAck: Int = 0,
     ): ByteArray {
         val step = encodeDistance(stepMeters)
         val total = encodeDistance(totalMeters)
@@ -115,7 +116,7 @@ object TbtFrame {
         b[10] = total[2].toByte()
         b[11] = total[1].toByte()
         b[12] = (total[0] or ((gpsStatus and 0x03) shl 2)).toByte()
-        b[13] = 0
+        b[13] = takeMeHomeAck.toByte()
         val t = sanitizeText(text)
         if (t.isNotEmpty()) {
             val bytes = t.toByteArray(Charsets.US_ASCII)
@@ -129,7 +130,8 @@ object TbtFrame {
     }
 
     /** Frame the official app sends when navigation stops (clears the cluster). */
-    fun stopFrame(): ByteArray = build(false, 0, 0, 0, 0, 0, true, 0, "")
+    fun stopFrame(takeMeHomeAck: Int = 0): ByteArray =
+        build(false, 0, 0, 0, 0, 0, true, 0, "", takeMeHomeAck = takeMeHomeAck)
 
     fun toHex(bytes: ByteArray): String = bytes.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
 }
@@ -138,5 +140,10 @@ object TbtFrame {
 object Cluster {
     const val MAIN_SERVICE = "0010676e-6972-6565-6e69-676e4543544f"
     const val TBT_INFO = "0110676e-6972-6565-6e69-676e4543544f"
+    const val GENERAL = "0210676e-6972-6565-6e69-676e4543544f"
+    const val MISSED_CALL = "0310676e-6972-6565-6e69-676e4543544f"
+    const val ALERTS_INFO = "0410676e-6972-6565-6e69-676e4543544f"
+    const val MEDIA_INFO = "0610676e-6972-6565-6e69-676e4543544f"
+    const val CONTROL = "0a10676e-6972-6565-6e69-676e4543544f"
     const val DEVICE_NAME_PREFIX = "PULSAR"
 }
