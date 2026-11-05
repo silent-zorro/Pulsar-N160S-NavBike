@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/Section"
+            android:text="Setup" />
+
+        <TextView
+            android:id="@+id/txtNotif"
+            style="@style/Body" />
+
+        <Button
+            android:id="@+id/btnNotif"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Grant notification access" />
+
+        <TextView
+            android:id="@+id/txtBt"
+            style="@style/Body" />
+
+        <Button
+            android:id="@+id/btnBt"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Grant Bluetooth permission" />
+
+        <TextView
+            android:id="@+id/txtBike"
+            style="@style/Body" />
+
+        <Button
+            android:id="@+id/btnBike"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Choose bike" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/swEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Send Google Maps navigation to cluster" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/swBlink"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Blink arrow when turn is under 100 m" />
+
+        <TextView
+            style="@style/Section"
+            android:text="Cluster" />
+
+        <TextView
+            android:id="@+id/txtLink"
+            style="@style/Body" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnConnect"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="Connect" />
+
+            <Button
+                android:id="@+id/btnDisconnect"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Disconnect" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Body"
+            android:text="Test the cluster (shows for 8 s):" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnTestLeft"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Left 250 m" />
+
+            <Button
+                android:id="@+id/btnTestRight"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Right 1.4 km" />
+
+            <Button
+                android:id="@+id/btnTestRound"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Round 2nd" />
+
+            <Button
+                android:id="@+id/btnTestClear"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Clear" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Section"
+            android:text="Google Maps" />
+
+        <Button
+            android:id="@+id/btnMaps"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Open Google Maps" />
+
+        <TextView
+            android:id="@+id/txtNav"
+            style="@style/Body"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/txtFrame"
+            style="@style/Mono" />
+
+        <TextView
+            style="@style/Section"
+            android:text="Log" />
+
+        <TextView
+            android:id="@+id/txtLog"
+            style="@style/Mono" />
+    </LinearLayout>
+</ScrollView>
