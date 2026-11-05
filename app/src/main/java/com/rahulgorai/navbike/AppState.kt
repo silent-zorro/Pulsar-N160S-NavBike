@@ -31,6 +31,10 @@ data class LiveState(
     val speedKmh: Int? = null,
     val rawMaps: String = "",
     val lastButton: String = "",
+    /** Raw CONTROL bytes as last read from the cluster, for diagnosing button handling. */
+    val controlHex: String = "",
+    val controlReads: Long = 0,
+    val channels: String = "",
 )
 
 /** Process-wide live state shared by the listener, the BLE link and the UI. */

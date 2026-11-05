@@ -155,6 +155,18 @@ fun RideScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
             }
 
             TestPanel(settings.blink, settings.full)
+
+            if (settings.full) Panel {
+                Text("Button diagnostics", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(6.dp))
+                Explainer("Raw bytes from the cluster's button channel. Press a handlebar button: if these change, the press reached the phone.")
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "reads: ${live.controlReads}\n${live.controlHex.ifEmpty { "(nothing read yet)" }}\n\n${live.channels}",
+                    fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium).padding(12.dp),
+                )
+            }
         }
     }
 }
@@ -340,7 +352,9 @@ private fun TestPanel(blink: Boolean, full: Boolean) {
             Column {
                 Spacer(Modifier.height(8.dp))
                 TertiaryButton("Test alert", {
-                    AppState.log("Test alert sent")
+                    AppState.log("Test alert sent (${Settings.now.protocol} format)")
+                    AppState.set { it.copy(alertCount = it.alertCount + 1) }
+                    ClusterLink.pushGeneral()
                     ClusterLink.sendAlert(AlertKind.WHATSAPP, "Nav Bike test alert")
                 }, Modifier.fillMaxWidth(), icon = Icons.Filled.Notifications)
             }

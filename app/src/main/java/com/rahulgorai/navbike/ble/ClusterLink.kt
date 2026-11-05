@@ -373,6 +373,18 @@ object ClusterLink {
                 }
                 chars.clear()
                 for (c in svc.characteristics) chars[c.uuid] = c
+                val desc = svc.characteristics.joinToString(" ") { c ->
+                    val p = c.properties
+                    c.uuid.toString().take(4) + ":" + buildString {
+                        if (p and BluetoothGattCharacteristic.PROPERTY_READ != 0) append("R")
+                        if (p and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) append("W")
+                        if (p and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) append("w")
+                        if (p and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) append("N")
+                        if (p and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0) append("I")
+                    }
+                }
+                AppState.set { it.copy(channels = desc) }
+                AppState.log("Channels: $desc")
                 AppState.log("Found ${chars.size} cluster channels, requesting MTU 256")
                 g.requestMtu(256)
                 handler.postDelayed(markReady, MTU_FALLBACK_MS)
@@ -423,8 +435,20 @@ object ClusterLink {
         }
     }
 
+    private var readFailures = 0
+
     private fun onRead(uuid: UUID, value: ByteArray?, status: Int) {
-        if (status != BluetoothGatt.GATT_SUCCESS || value == null) return
-        if (uuid == CONTROL && Settings.now.full) ControlFrame.parse(value)?.let { ControlRouter.onControl(it) }
+        if (status != BluetoothGatt.GATT_SUCCESS || value == null) {
+            if (uuid == CONTROL && readFailures++ % 20 == 0) AppState.log("Button channel read failed, status $status")
+            return
+        }
+        if (uuid != CONTROL) return
+        val hex = TbtFrame.toHex(value)
+        if (hex != AppState.now.controlHex) AppState.log("Buttons raw (${value.size} B): $hex")
+        AppState.set { it.copy(controlHex = hex, controlReads = it.controlReads + 1) }
+        if (!Settings.now.full) return
+        val f = ControlFrame.parse(value)
+        if (f == null) AppState.log("Button frame too short (${value.size} B) — not parsed")
+        else ControlRouter.onControl(f)
     }
 }
