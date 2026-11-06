@@ -10,6 +10,7 @@ import com.rahulgorai.navbike.phone.PhoneStatusReader
 import com.rahulgorai.navbike.phone.RideActions
 import com.rahulgorai.navbike.protocol.Acks
 import com.rahulgorai.navbike.protocol.AlertKind
+import com.rahulgorai.navbike.protocol.CallStateCode
 import com.rahulgorai.navbike.protocol.ControlFrame
 import com.rahulgorai.navbike.protocol.ProtocolGen
 
@@ -38,18 +39,17 @@ object ControlRouter {
     fun onControl(f: ControlFrame, afterEmpty: Boolean = false) {
         val prev = last
         last = f
-        if (prev == null && afterEmpty &&
-            AppState.now.call == com.rahulgorai.navbike.protocol.CallStateCode.INCOMING
-        ) {
-            // N160 S: the channel was empty until the cluster entered its incoming-call state,
-            // so this first frame may already carry the press that made it non-empty. Compare
-            // the call bytes against zero instead of swallowing them as a bootstrap.
-            AppState.log("Button data appeared during a call: callAccept=${f.callAccept} callReject=${f.callReject} rejectSms=${f.callRejectWithSms}")
-            if (f.callAccept != 0) { AppState.set { it.copy(lastButton = "Accept call") }; acks.callAccept = f.callAccept; CallMonitor.accept() }
-            else if (f.callReject != 0) { AppState.set { it.copy(lastButton = "Reject call") }; acks.callReject = f.callReject; CallMonitor.reject(Settings.now.replyOnReject) }
-            else if (f.callRejectWithSms != 0) { acks.callRejectWithSms = f.callRejectWithSms; CallMonitor.reject(true) }
-            acks.takeMeHome = f.takeMeHome; acks.skipNext = f.skipNext; acks.skipPrev = f.skipPrev
+        if (prev == null && afterEmpty && (AppState.now.call != CallStateCode.NONE || OButton.active)) {
+            // N160 S: the channel was empty until the cluster entered a call display (real or
+            // borrowed), so this first frame may already carry the ○ press that switched it on.
+            // Count the call bytes from zero instead of swallowing them as a bootstrap.
+            AppState.log("Button data appeared: callAccept=${f.callAccept} callReject=${f.callReject}")
+            acks.callAccept = f.callAccept; acks.callReject = f.callReject
+            acks.callRejectWithSms = f.callRejectWithSms; acks.takeMeHome = f.takeMeHome
+            acks.skipNext = f.skipNext; acks.skipPrev = f.skipPrev
             acks.missedCallGet = f.missedCallGet; acks.alertsGet = f.alertGet
+            OButton.onPresses(f.callAccept and 0xFF)
+            OButton.onHold(f.callReject and 0xFF)
             ClusterLink.pushGeneral()
             return
         }
@@ -70,10 +70,17 @@ object ControlRouter {
             val ignore = Settings.now.protocol == ProtocolGen.CLASSIC && f.volume == 0 && PhoneStatusReader.lastVolume > 1
             if (!ignore) { press("Volume ${f.volume}"); RideActions.setVolume(f.volume) }
         }
-        if (f.callAccept != prev.callAccept) { press("Accept call"); acks.callAccept = f.callAccept; CallMonitor.accept() }
+        if (f.callAccept != prev.callAccept) {
+            // ○ short press(es): counter delta, so several fast taps between two polls still count.
+            acks.callAccept = f.callAccept
+            changed = true
+            OButton.onPresses((f.callAccept - prev.callAccept) and 0xFF)
+        }
         if (f.callReject != prev.callReject) {
-            press("Reject call"); acks.callReject = f.callReject
-            CallMonitor.reject(sendReply = Settings.now.replyOnReject)
+            // ○ held for 3 s.
+            acks.callReject = f.callReject
+            changed = true
+            OButton.onHold((f.callReject - prev.callReject) and 0xFF)
         }
         if (f.callRejectWithSms != prev.callRejectWithSms) {
             press("Reject with SMS"); acks.callRejectWithSms = f.callRejectWithSms

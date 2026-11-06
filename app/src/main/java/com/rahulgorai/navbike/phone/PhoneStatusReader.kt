@@ -46,6 +46,10 @@ object PhoneStatusReader {
         val live = AppState.now
         // A real call always wins; otherwise a custom message borrows the call display.
         val msg = live.message?.takeIf { it.until > System.currentTimeMillis() && live.call == CallStateCode.NONE }
+            ?: if (com.rahulgorai.navbike.cluster.OButton.active) com.rahulgorai.navbike.ClusterMessage(
+                com.rahulgorai.navbike.cluster.OButton.displayText(),
+                com.rahulgorai.navbike.cluster.OButton.style(), Long.MAX_VALUE,
+            ) else null
         return PhoneStatus(
             volume = vol, headset = headset, batteryLevel = level, signal = signal.coerceIn(0, 4), dnd = dnd,
             callState = msg?.style ?: live.call,

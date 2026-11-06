@@ -51,6 +51,14 @@ data class SettingsState(
     val takeMeHomeAction: ButtonAction = ButtonAction.NAVIGATE_HOME,
     val stopAction: ButtonAction = ButtonAction.DEFAULT,
     val launchMediaAction: ButtonAction = ButtonAction.DEFAULT,
+    /** When the cluster is held in its call display so the ○ button reaches the phone. */
+    val oButtonWhen: OButtonWhen = OButtonWhen.WITH_MUSIC,
+    /** Which borrowed call state holds the cluster in button mode. INCOMING is the one verified to forward presses. */
+    val musicButtonStyle: com.rahulgorai.navbike.protocol.CallStateCode = com.rahulgorai.navbike.protocol.CallStateCode.INCOMING,
+    /** Rider's ○ rules, overriding [OButtonRules.DEFAULTS]. */
+    val oButtonRules: Map<String, OAction> = emptyMap(),
+    /** What the bottom display shows when ○ is held active with nothing playing. */
+    val idleText: String = "NAV BIKE",
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val dynamicColor: Boolean = true,
 ) {
@@ -105,6 +113,13 @@ object Settings {
             takeMeHomeAction = p.enum("btn_home", d.takeMeHomeAction),
             stopAction = p.enum("btn_stop", d.stopAction),
             launchMediaAction = p.enum("btn_media", d.launchMediaAction),
+            oButtonWhen = p.enum("o_when", if (p.getBoolean("music_buttons", true)) d.oButtonWhen else OButtonWhen.OFF),
+            musicButtonStyle = p.enum("music_button_style", d.musicButtonStyle),
+            oButtonRules = OButtonRules.decode(p.getStringSet("o_rules", emptySet())!!).ifEmpty {
+                // Carry over the earlier "hold rejects + SMS" switch if it was turned off.
+                if (!p.getBoolean("reject_sms", true)) mapOf(OButtonRules.key(OContext.INCOMING_CALL, Gesture.HOLD) to OAction.REJECT_CALL) else emptyMap()
+            },
+            idleText = p.getString("idle_text", d.idleText)!!,
             themeMode = p.enum("theme", d.themeMode),
             dynamicColor = p.getBoolean("dynamic_color", d.dynamicColor),
         )
@@ -125,6 +140,8 @@ object Settings {
             .putString("home", s.homeAddress).putString("share_contact", s.shareContact)
             .putString("btn_home", s.takeMeHomeAction.name).putString("btn_stop", s.stopAction.name)
             .putString("btn_media", s.launchMediaAction.name)
+            .putString("o_when", s.oButtonWhen.name).putString("music_button_style", s.musicButtonStyle.name)
+            .putStringSet("o_rules", OButtonRules.encode(s.oButtonRules)).putString("idle_text", s.idleText)
             .putString("theme", s.themeMode.name).putBoolean("dynamic_color", s.dynamicColor)
             .apply()
     }

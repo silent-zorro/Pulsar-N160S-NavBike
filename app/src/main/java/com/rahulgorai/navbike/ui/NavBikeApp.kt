@@ -64,6 +64,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rahulgorai.navbike.ui.screens.AlertAppsScreen
 import com.rahulgorai.navbike.ui.screens.FeaturesScreen
+import com.rahulgorai.navbike.ui.screens.OButtonScreen
 import com.rahulgorai.navbike.ui.screens.PermissionsScreen
 import com.rahulgorai.navbike.ui.screens.RideScreen
 import com.rahulgorai.navbike.ui.screens.SettingsScreen
@@ -76,6 +77,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val PERMISSIONS = "permissions"
     const val ALERT_APPS = "alert_apps"
+    const val O_BUTTON = "o_button"
 }
 
 private data class TopLevelTab(val route: String, val label: String, val icon: ImageVector)
@@ -236,6 +238,7 @@ private fun NavBikeNavHost(nav: NavHostController, tabBottomInset: Dp) {
             FeaturesScreen(
                 onPickApps = { nav.navigate(Routes.ALERT_APPS) },
                 onOpenSettings = { nav.switchTab(Routes.SETTINGS, Routes.FEATURES) },
+                onOpenOButton = { nav.navigate(Routes.O_BUTTON) },
                 bottomInset = tabBottomInset,
             )
         }
@@ -244,5 +247,6 @@ private fun NavBikeNavHost(nav: NavHostController, tabBottomInset: Dp) {
         }
         composable(Routes.PERMISSIONS) { PermissionsScreen(onBack = { nav.popBackStack() }) }
         composable(Routes.ALERT_APPS) { AlertAppsScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.O_BUTTON) { OButtonScreen(onBack = { nav.popBackStack() }) }
     }
 }

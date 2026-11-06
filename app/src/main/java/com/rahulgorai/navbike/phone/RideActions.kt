@@ -101,6 +101,13 @@ object RideActions {
             .maxByOrNull { it.time }
     }
 
+    /** One step up/down on the call stream during a call, otherwise music. */
+    fun adjustVolume(direction: Int) = main.post {
+        val audio = ctx.getSystemService(AudioManager::class.java) ?: return@post
+        val inCall = audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
+        audio.adjustStreamVolume(if (inCall) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC, direction, 0)
+    }
+
     /** Cluster volume is 0..10; map onto the music stream. */
     fun setVolume(v: Int) = main.post {
         val audio = ctx.getSystemService(AudioManager::class.java) ?: return@post

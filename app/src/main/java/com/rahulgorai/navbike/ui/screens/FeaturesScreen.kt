@@ -44,6 +44,7 @@ import com.rahulgorai.navbike.data.TextMode
 import com.rahulgorai.navbike.maps.IconClassifier
 import com.rahulgorai.navbike.phone.RideActions
 import com.rahulgorai.navbike.protocol.AlertKind
+import com.rahulgorai.navbike.protocol.CallStateCode
 import com.rahulgorai.navbike.service.RideService
 import com.rahulgorai.navbike.ui.components.ChoiceRow
 import com.rahulgorai.navbike.ui.components.Explainer
@@ -59,7 +60,7 @@ import com.rahulgorai.navbike.util.Permissions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, bottomInset: Dp) {
+fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, onOpenOButton: () -> Unit, bottomInset: Dp) {
     val s by Settings.state.collectAsStateWithLifecycle()
     val live by AppState.live.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -183,25 +184,29 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, bottomIns
                 TertiaryButton("Send a test alert", { ClusterLink.sendAlert(AlertKind.WHATSAPP, "Nav Bike test alert") }, icon = Icons.Filled.Notifications, enabled = s.full)
             }
 
-            // 6 — music
-            Section("Music from any player") {
-                Explainer(
-                    if (noButtons) "Song, artist and progress from whatever is playing — Spotify, YouTube Music, anything. (Your cluster can't control playback: its buttons don't reach the phone.)"
-                    else "Song, artist and progress from whatever is playing — Spotify, YouTube Music, anything — and the cluster's play, pause and skip buttons control it."
-                )
+            // 6 — music + the ○ button
+            Section("Music and the ○ button") {
+                Explainer("Song and artist from whatever is playing — Spotify, YouTube Music, anything.")
                 SwitchRow("Send music to cluster", live.music?.let { "Now: ${it.title} (${it.app})" } ?: "Nothing playing", s.musicEnabled, { v -> Settings.update { it.copy(musicEnabled = v) } })
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationRow(
+                    "○ button actions",
+                    "${s.oButtonWhen.label} · tap, double-tap, triple-tap and hold for each situation",
+                    onOpenOButton,
+                )
             }
 
             // 7 — calls
             Section("Calls and quick reply") {
-                SwitchRow("Calls on the cluster", if (noButtons) "Caller name and missed calls" else "Caller name, accept / reject from the bike, missed calls", s.callsEnabled, { v -> Settings.update { it.copy(callsEnabled = v) } })
+                SwitchRow("Calls on the cluster", "Caller name on the cluster; ○ actions are set under \"○ button actions\"", s.callsEnabled, { v -> Settings.update { it.copy(callsEnabled = v) } })
                 if (!perms.phone || !perms.answer) StatusRow(false, "", "Needs Phone, Call log and Answer calls permissions")
                 Spacer(Modifier.height(10.dp))
                 TextSetting("Quick reply SMS", s.quickReply, "Riding, will call back") { v -> Settings.update { it.copy(quickReply = v) } }
                 Spacer(Modifier.height(4.dp))
+                Explainer("Sent by any ○ rule set to \"Reject + send quick reply\" — by default, holding ○ for 3 s on an incoming call.")
                 SwitchRow(
-                    "Auto-reply to calls I miss while riding",
-                    "Sent when a call rings out while the bike is connected" + if (noButtons) "" else ", and on a reject from the bike",
+                    "Also send it for calls I miss while riding",
+                    "When a call rings out while the bike is connected",
                     s.replyOnReject, { v -> Settings.update { it.copy(replyOnReject = v) } },
                 )
                 if (!perms.sms) StatusRow(false, "", "Needs SMS permission")

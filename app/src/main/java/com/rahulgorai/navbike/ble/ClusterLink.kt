@@ -216,7 +216,8 @@ object ClusterLink {
             // A cluster that never reports buttons only needs an occasional re-check.
             // A cluster that never reports buttons only needs an occasional re-check — except
             // during a call, when the N160 S may start forwarding its call button.
-            val inCall = AppState.now.call != com.rahulgorai.navbike.protocol.CallStateCode.NONE
+            val inCall = AppState.now.call != com.rahulgorai.navbike.protocol.CallStateCode.NONE ||
+                com.rahulgorai.navbike.cluster.OButton.active
             handler.postDelayed(this, if (AppState.now.buttonsSupported == false && !inCall) 10_000L else CONTROL_POLL_MS)
         }
     }

@@ -1,0 +1,7 @@
+<!-- Master for the Nav Bike icon outside the app. Paths match res/drawable/ic_launcher_*.xml. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <rect width="108" height="108" fill="#1F4E79"/>
+  <rect y="64" width="108" height="44" fill="#184066"/>
+  <path d="M37.03,70.97 A24,24 0 1,1 70.97,70.97" stroke="#FFF" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M54,36.5 L65.5,67.5 L54,60.5 L42.5,67.5 Z" fill="#FFF"/>
+</svg>

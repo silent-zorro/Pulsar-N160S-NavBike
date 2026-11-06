@@ -1,15 +1,41 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# ---- Gradle / build output ----
+.gradle/
+build/
+/app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# ---- Local machine config (SDK path, signing secrets) ----
 local.properties
+*.keystore
+*.jks
+keystore.properties
+
+# ---- Android Studio / IntelliJ ----
+# The whole .idea folder is per-machine (SDK paths, run targets, device picks).
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# ---- Kotlin ----
+.kotlin/
+
+# ---- Logs, captures, debugging artefacts ----
+*.log
+*.hprof
+btsnoop_hci.log*
+bugreport*.zip
+
+# ---- OS / editor noise ----
+.DS_Store
+Thumbs.db
+*.swp
+*~
