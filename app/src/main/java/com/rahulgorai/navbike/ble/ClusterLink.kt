@@ -206,7 +206,11 @@ object ClusterLink {
         override fun run() {
             if (!ready || !Settings.now.full) return
             if (chars.containsKey(CONTROL) && queue.none { it is Op.Read } && inFlight !is Op.Read) enqueue(Op.Read(CONTROL))
-            handler.postDelayed(this, CONTROL_POLL_MS)
+            // A cluster that never reports buttons only needs an occasional re-check.
+            // A cluster that never reports buttons only needs an occasional re-check — except
+            // during a call, when the N160 S may start forwarding its call button.
+            val inCall = AppState.now.call != com.rahulgorai.navbike.protocol.CallStateCode.NONE
+            handler.postDelayed(this, if (AppState.now.buttonsSupported == false && !inCall) 10_000L else CONTROL_POLL_MS)
         }
     }
 
@@ -337,6 +341,12 @@ object ClusterLink {
         if (Settings.now.full) {
             ControlRouter.onConnected()
             if (chars.containsKey(CONTROL)) enqueue(Op.Notify(CONTROL))
+            // Channels Ride Connect never touches. Listen only (no writes) and log whatever
+            // arrives — on the N160 S the regular button channel is empty, so presses may be here.
+            for ((uuid, c) in chars) {
+                val notify = c.properties and (BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
+                if (notify && uuid != CONTROL) enqueue(Op.Notify(uuid))
+            }
             sendGeneral()
             restart(heartbeat, HEARTBEAT_MS)
             restart(controlPoll, CONTROL_POLL_MS)
@@ -436,19 +446,42 @@ object ClusterLink {
     }
 
     private var readFailures = 0
+    private var emptyReads = 0
 
     private fun onRead(uuid: UUID, value: ByteArray?, status: Int) {
         if (status != BluetoothGatt.GATT_SUCCESS || value == null) {
             if (uuid == CONTROL && readFailures++ % 20 == 0) AppState.log("Button channel read failed, status $status")
             return
         }
-        if (uuid != CONTROL) return
+        if (uuid != CONTROL) {
+            val tag = uuid.toString().take(4)
+            val line = "$tag (${value.size} B): ${TbtFrame.toHex(value)}"
+            AppState.log("Notify $line")
+            AppState.set { it.copy(extraNotify = (line + "\n" + it.extraNotify).take(1200)) }
+            return
+        }
+        if (value.isEmpty()) {
+            // Verified with an HCI capture: the N160 S cluster answers every read of this
+            // channel with zero bytes, to Ride Connect too. Its handlebar buttons only drive
+            // the cluster's own menus and never reach the phone.
+            emptyReads++
+            if (emptyReads == 8 && AppState.now.buttonsSupported != false) {
+                AppState.log("Cluster sends no button data (empty button channel) — button features off")
+                AppState.set { it.copy(buttonsSupported = false) }
+            }
+            AppState.set { it.copy(controlReads = it.controlReads + 1, controlHex = "(empty)") }
+            return
+        }
+        emptyReads = 0
+        val wasEmpty = AppState.now.buttonsSupported == false
+        if (wasEmpty) ControlRouter.onConnected()  // fresh baseline; see ControlRouter's call-state branch
+        if (AppState.now.buttonsSupported != true) AppState.set { it.copy(buttonsSupported = true) }
         val hex = TbtFrame.toHex(value)
         if (hex != AppState.now.controlHex) AppState.log("Buttons raw (${value.size} B): $hex")
         AppState.set { it.copy(controlHex = hex, controlReads = it.controlReads + 1) }
         if (!Settings.now.full) return
         val f = ControlFrame.parse(value)
         if (f == null) AppState.log("Button frame too short (${value.size} B) — not parsed")
-        else ControlRouter.onControl(f)
+        else ControlRouter.onControl(f, afterEmpty = wasEmpty)
     }
 }

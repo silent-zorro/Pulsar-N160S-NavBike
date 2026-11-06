@@ -159,10 +159,11 @@ fun RideScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
             if (settings.full) Panel {
                 Text("Button diagnostics", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(6.dp))
-                Explainer("Raw bytes from the cluster's button channel. Press a handlebar button: if these change, the press reached the phone.")
+                Explainer("Raw data from the cluster. Press each handlebar button on different cluster screens: anything that reaches the phone appears under \"other notifications\".")
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "reads: ${live.controlReads}\n${live.controlHex.ifEmpty { "(nothing read yet)" }}\n\n${live.channels}",
+                    "button channel reads: ${live.controlReads}\n${live.controlHex.ifEmpty { "(nothing read yet)" }}\n\n" +
+                        "channels: ${live.channels}\n\nother notifications:\n${live.extraNotify.ifEmpty { "(none yet)" }}",
                     fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium).padding(12.dp),
                 )

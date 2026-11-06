@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
         )
         window.isNavigationBarContrastEnforced = false
         window.isStatusBarContrastEnforced = false
+        if (intent?.action == Shortcuts.ACTION_SHARE_LOCATION) com.rahulgorai.navbike.phone.RideActions.shareLocation()
         setContent {
             val s by Settings.state.collectAsStateWithLifecycle()
             NavBikeTheme(themeMode = s.themeMode, dynamicColor = s.dynamicColor) { NavBikeApp() }

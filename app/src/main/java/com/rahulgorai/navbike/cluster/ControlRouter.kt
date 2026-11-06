@@ -34,9 +34,25 @@ object ControlRouter {
 
     fun onConnected() { last = null }
 
-    fun onControl(f: ControlFrame) {
+    /** [afterEmpty]: the button channel was returning no data until this frame (N160 S). */
+    fun onControl(f: ControlFrame, afterEmpty: Boolean = false) {
         val prev = last
         last = f
+        if (prev == null && afterEmpty &&
+            AppState.now.call == com.rahulgorai.navbike.protocol.CallStateCode.INCOMING
+        ) {
+            // N160 S: the channel was empty until the cluster entered its incoming-call state,
+            // so this first frame may already carry the press that made it non-empty. Compare
+            // the call bytes against zero instead of swallowing them as a bootstrap.
+            AppState.log("Button data appeared during a call: callAccept=${f.callAccept} callReject=${f.callReject} rejectSms=${f.callRejectWithSms}")
+            if (f.callAccept != 0) { AppState.set { it.copy(lastButton = "Accept call") }; acks.callAccept = f.callAccept; CallMonitor.accept() }
+            else if (f.callReject != 0) { AppState.set { it.copy(lastButton = "Reject call") }; acks.callReject = f.callReject; CallMonitor.reject(Settings.now.replyOnReject) }
+            else if (f.callRejectWithSms != 0) { acks.callRejectWithSms = f.callRejectWithSms; CallMonitor.reject(true) }
+            acks.takeMeHome = f.takeMeHome; acks.skipNext = f.skipNext; acks.skipPrev = f.skipPrev
+            acks.missedCallGet = f.missedCallGet; acks.alertsGet = f.alertGet
+            ClusterLink.pushGeneral()
+            return
+        }
         if (prev == null) {
             // Bootstrap: adopt the cluster's counters as already handled.
             acks.callAccept = f.callAccept; acks.callReject = f.callReject

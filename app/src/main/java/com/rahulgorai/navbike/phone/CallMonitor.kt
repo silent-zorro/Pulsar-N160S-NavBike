@@ -88,6 +88,10 @@ object CallMonitor {
                     ControlRouter.rememberMissed(name, number)
                     ClusterLink.sendMissedCall(name, number)
                     AppState.log("Missed call: ${name.ifEmpty { number }}")
+                    if (Settings.now.replyOnReject && ClusterLink.isReady) {
+                        val to = number
+                        main.postDelayed({ quickReply(to) }, 1500)
+                    }
                 }
                 activeSince = 0
                 if (lastState != TelephonyManager.CALL_STATE_IDLE) publish(CallStateCode.ENDED)

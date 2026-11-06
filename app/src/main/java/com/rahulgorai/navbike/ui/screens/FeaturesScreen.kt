@@ -65,6 +65,8 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, bottomIns
     val context = LocalContext.current
     val resume = rememberResumeKey()
     var learned by remember { mutableIntStateOf(IconClassifier.learnedCount) }
+    // Known only once connected; the N160 S cluster reports no buttons at all.
+    val noButtons = live.buttonsSupported == false
     val perms = remember(resume) {
         object {
             val location = Permissions.location(context)
@@ -148,26 +150,33 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, bottomIns
             }
 
             // 4 — take me home
-            Section("Take Me Home button") {
-                Explainer("Pressing Take Me Home on the cluster starts Google Maps two-wheeler navigation to this address. The arrows then come back to the cluster as usual.")
+            Section("Navigate home") {
+                Explainer(
+                    if (noButtons) "Your cluster doesn't send its buttons to the phone, so this works from the phone instead: long-press the Nav Bike icon and pick \"Navigate home\" (or drag that shortcut onto your home screen). Google Maps starts in two-wheeler mode and the arrows go to the cluster."
+                    else "Starts Google Maps two-wheeler navigation to this address — from the cluster's Take Me Home button, or by long-pressing the Nav Bike icon. The arrows then come back to the cluster as usual."
+                )
                 Spacer(Modifier.height(10.dp))
                 TextSetting("Home address", s.homeAddress, "e.g. Shivaji Nagar, Pune") { v -> Settings.update { it.copy(homeAddress = v) } }
                 Spacer(Modifier.height(8.dp))
                 if (perms.location) TertiaryButton("Use my current location", {
                     RideActions.lastLocation()?.let { l -> Settings.update { it.copy(homeAddress = "%.6f,%.6f".format(l.latitude, l.longitude)) } }
                 }, icon = Icons.Filled.MyLocation)
-                ChoiceRow(
-                    "When Take Me Home is pressed", null, s.takeMeHomeAction, ButtonAction.entries,
-                    label = { it.label }, onPick = { a -> Settings.update { it.copy(takeMeHomeAction = a) } },
-                )
-                if (!perms.overlay) StatusRow(false, "", "Without \"Display over other apps\" you'll get a notification to tap instead")
+                if (!noButtons) {
+                    ChoiceRow(
+                        "When Take Me Home is pressed", null, s.takeMeHomeAction, ButtonAction.entries,
+                        label = { it.label }, onPick = { a -> Settings.update { it.copy(takeMeHomeAction = a) } },
+                    )
+                    if (!perms.overlay) StatusRow(false, "", "Without \"Display over other apps\" you'll get a notification to tap instead")
+                }
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton("Try it now", { RideActions.navigateHome() }, Modifier.fillMaxWidth(), enabled = s.homeAddress.isNotBlank())
             }
 
             // 5 — alerts
             Section("Alerts from any app") {
-                Explainer("Notifications from the apps you pick appear on the cluster's alert screen (sender or title, 32 characters). Unread counts clear when you unlock the phone.")
+                StatusRow(false, "", "Your N160 S cluster doesn't show message alerts")
+                Spacer(Modifier.height(10.dp))
+                Explainer("Checked with a Bluetooth capture: Ride Connect sends WhatsApp alerts to this cluster in exactly the same format as Nav Bike, and the cluster accepts them but displays nothing. Left on in case a firmware update or a cluster setting enables them; other Pulsar clusters do show them.")
                 Spacer(Modifier.height(6.dp))
                 NavigationRow("Apps", "${s.alertApps.size} selected", onPickApps)
                 SwitchRow("Prefix with app name", "\"Instagram: Priya\" instead of \"Priya\"", s.alertShowAppName, { v -> Settings.update { it.copy(alertShowAppName = v) } })
@@ -176,29 +185,42 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, bottomIns
 
             // 6 — music
             Section("Music from any player") {
-                Explainer("Song, artist and progress from whatever is playing — Spotify, YouTube Music, anything — and the cluster's play, pause and skip buttons control it.")
+                Explainer(
+                    if (noButtons) "Song, artist and progress from whatever is playing — Spotify, YouTube Music, anything. (Your cluster can't control playback: its buttons don't reach the phone.)"
+                    else "Song, artist and progress from whatever is playing — Spotify, YouTube Music, anything — and the cluster's play, pause and skip buttons control it."
+                )
                 SwitchRow("Send music to cluster", live.music?.let { "Now: ${it.title} (${it.app})" } ?: "Nothing playing", s.musicEnabled, { v -> Settings.update { it.copy(musicEnabled = v) } })
             }
 
             // 7 — calls
             Section("Calls and quick reply") {
-                SwitchRow("Calls on the cluster", "Caller name, accept / reject from the bike, missed calls", s.callsEnabled, { v -> Settings.update { it.copy(callsEnabled = v) } })
+                SwitchRow("Calls on the cluster", if (noButtons) "Caller name and missed calls" else "Caller name, accept / reject from the bike, missed calls", s.callsEnabled, { v -> Settings.update { it.copy(callsEnabled = v) } })
                 if (!perms.phone || !perms.answer) StatusRow(false, "", "Needs Phone, Call log and Answer calls permissions")
                 Spacer(Modifier.height(10.dp))
                 TextSetting("Quick reply SMS", s.quickReply, "Riding, will call back") { v -> Settings.update { it.copy(quickReply = v) } }
                 Spacer(Modifier.height(4.dp))
-                SwitchRow("Also send it on a plain reject", "The cluster's \"reject with SMS\" always sends it", s.replyOnReject, { v -> Settings.update { it.copy(replyOnReject = v) } })
+                SwitchRow(
+                    "Auto-reply to calls I miss while riding",
+                    "Sent when a call rings out while the bike is connected" + if (noButtons) "" else ", and on a reject from the bike",
+                    s.replyOnReject, { v -> Settings.update { it.copy(replyOnReject = v) } },
+                )
                 if (!perms.sms) StatusRow(false, "", "Needs SMS permission")
             }
 
             // 8 — remapping
-            Section("Remap buttons") {
-                Explainer("Give the cluster's less-used buttons a new job. \"Default\" keeps what Ride Connect does.")
-                ChoiceRow("Stop button", "Default: stop music", s.stopAction, ButtonAction.entries,
-                    label = { it.label }, onPick = { a -> Settings.update { it.copy(stopAction = a) } })
-                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                ChoiceRow("Media player button", "Default: open the music app", s.launchMediaAction, ButtonAction.entries,
-                    label = { it.label }, onPick = { a -> Settings.update { it.copy(launchMediaAction = a) } })
+            Section(if (noButtons) "Share my location" else "Remap buttons") {
+                if (noButtons) {
+                    StatusRow(false, "", "Your cluster doesn't send button presses to the phone")
+                    Spacer(Modifier.height(10.dp))
+                    Explainer("Checked with a Bluetooth capture: the N160 S cluster answers the button channel with no data, to Ride Connect as well. Its handlebar buttons only move through the cluster's own screens. Location sharing still works from here and from the Nav Bike icon's long-press menu.")
+                } else {
+                    Explainer("Give the cluster's less-used buttons a new job. \"Default\" keeps what Ride Connect does.")
+                    ChoiceRow("Stop button", "Default: stop music", s.stopAction, ButtonAction.entries,
+                        label = { it.label }, onPick = { a -> Settings.update { it.copy(stopAction = a) } })
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    ChoiceRow("Media player button", "Default: open the music app", s.launchMediaAction, ButtonAction.entries,
+                        label = { it.label }, onPick = { a -> Settings.update { it.copy(launchMediaAction = a) } })
+                }
                 Spacer(Modifier.height(10.dp))
                 TextSetting("Contact for \"text my location\"", s.shareContact, "+91 98xxxxxxxx", KeyboardType.Phone) { v -> Settings.update { it.copy(shareContact = v) } }
                 Spacer(Modifier.height(8.dp))

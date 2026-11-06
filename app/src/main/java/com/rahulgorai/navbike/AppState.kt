@@ -35,6 +35,10 @@ data class LiveState(
     val controlHex: String = "",
     val controlReads: Long = 0,
     val channels: String = "",
+    /** null = not known yet; false = the cluster's button channel returns no data (N160 S). */
+    val buttonsSupported: Boolean? = null,
+    /** Notifications from channels Ride Connect never uses (0710 / 0810), for exploration. */
+    val extraNotify: String = "",
 )
 
 /** Process-wide live state shared by the listener, the BLE link and the UI. */
