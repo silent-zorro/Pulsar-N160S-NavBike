@@ -141,6 +141,16 @@ fun OButtonScreen(onBack: () -> Unit) {
                 }
             }
 
+            val used = OContext.entries.flatMap { c -> Gesture.entries.map { g -> OButtonRules.resolve(s.oButtonRules, c, g) } }.toSet()
+            if (OAction.SHARE_LOCATION in used && s.shareContact.isBlank()) {
+                Spacer(Modifier.height(16.dp))
+                com.rahulgorai.navbike.ui.components.StatusRow(false, "", "A rule uses \"Text my location\" — set the number in Features → Text my location")
+            }
+            if (OAction.NAVIGATE_HOME in used && s.homeAddress.isBlank()) {
+                Spacer(Modifier.height(10.dp))
+                com.rahulgorai.navbike.ui.components.StatusRow(false, "", "A rule uses \"Navigate home\" — set your address in Features → Navigate home")
+            }
+
             OContext.entries.forEach { ctx ->
                 ContextCard(ctx, s.oButtonRules, isNow = ctx == now, reachable = reachable(ctx, s.oButtonWhen))
             }

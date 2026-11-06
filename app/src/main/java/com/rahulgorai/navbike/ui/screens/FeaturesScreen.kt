@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rahulgorai.navbike.AppState
 import com.rahulgorai.navbike.ble.ClusterLink
-import com.rahulgorai.navbike.data.ButtonAction
 import com.rahulgorai.navbike.data.LinkMode
 import com.rahulgorai.navbike.data.Settings
 import com.rahulgorai.navbike.data.TextMode
@@ -66,8 +65,6 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, onOpenOBu
     val context = LocalContext.current
     val resume = rememberResumeKey()
     var learned by remember { mutableIntStateOf(IconClassifier.learnedCount) }
-    // Known only once connected; the N160 S cluster reports no buttons at all.
-    val noButtons = live.buttonsSupported == false
     val perms = remember(resume) {
         object {
             val location = Permissions.location(context)
@@ -152,23 +149,14 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, onOpenOBu
 
             // 4 — take me home
             Section("Navigate home") {
-                Explainer(
-                    if (noButtons) "Your cluster doesn't send its buttons to the phone, so this works from the phone instead: long-press the Nav Bike icon and pick \"Navigate home\" (or drag that shortcut onto your home screen). Google Maps starts in two-wheeler mode and the arrows go to the cluster."
-                    else "Starts Google Maps two-wheeler navigation to this address — from the cluster's Take Me Home button, or by long-pressing the Nav Bike icon. The arrows then come back to the cluster as usual."
-                )
+                Explainer("Starts Google Maps two-wheeler navigation to this address; the arrows then go to the cluster as usual. Start it from a ○ rule (\"Navigate home\"), or long-press the Nav Bike icon and pick \"Navigate home\" — drag that onto your home screen for one tap.")
                 Spacer(Modifier.height(10.dp))
                 TextSetting("Home address", s.homeAddress, "e.g. Shivaji Nagar, Pune") { v -> Settings.update { it.copy(homeAddress = v) } }
                 Spacer(Modifier.height(8.dp))
                 if (perms.location) TertiaryButton("Use my current location", {
                     RideActions.lastLocation()?.let { l -> Settings.update { it.copy(homeAddress = "%.6f,%.6f".format(l.latitude, l.longitude)) } }
                 }, icon = Icons.Filled.MyLocation)
-                if (!noButtons) {
-                    ChoiceRow(
-                        "When Take Me Home is pressed", null, s.takeMeHomeAction, ButtonAction.entries,
-                        label = { it.label }, onPick = { a -> Settings.update { it.copy(takeMeHomeAction = a) } },
-                    )
-                    if (!perms.overlay) StatusRow(false, "", "Without \"Display over other apps\" you'll get a notification to tap instead")
-                }
+                if (!perms.overlay) StatusRow(false, "", "Without \"Display over other apps\", starting from the ○ button posts a notification to tap instead")
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton("Try it now", { RideActions.navigateHome() }, Modifier.fillMaxWidth(), enabled = s.homeAddress.isNotBlank())
             }
@@ -212,22 +200,13 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, onOpenOBu
                 if (!perms.sms) StatusRow(false, "", "Needs SMS permission")
             }
 
-            // 8 — remapping
-            Section(if (noButtons) "Share my location" else "Remap buttons") {
-                if (noButtons) {
-                    StatusRow(false, "", "Your cluster doesn't send button presses to the phone")
-                    Spacer(Modifier.height(10.dp))
-                    Explainer("Checked with a Bluetooth capture: the N160 S cluster answers the button channel with no data, to Ride Connect as well. Its handlebar buttons only move through the cluster's own screens. Location sharing still works from here and from the Nav Bike icon's long-press menu.")
-                } else {
-                    Explainer("Give the cluster's less-used buttons a new job. \"Default\" keeps what Ride Connect does.")
-                    ChoiceRow("Stop button", "Default: stop music", s.stopAction, ButtonAction.entries,
-                        label = { it.label }, onPick = { a -> Settings.update { it.copy(stopAction = a) } })
-                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    ChoiceRow("Media player button", "Default: open the music app", s.launchMediaAction, ButtonAction.entries,
-                        label = { it.label }, onPick = { a -> Settings.update { it.copy(launchMediaAction = a) } })
-                }
+            // 8 — location sharing (handlebar buttons are configured on the ○ button screen)
+            Section("Text my location") {
+                Explainer("Texts a Google Maps link to your current location to this number. Use it from a ○ rule (\"Text my location\") or the Nav Bike icon's long-press menu.")
                 Spacer(Modifier.height(10.dp))
-                TextSetting("Contact for \"text my location\"", s.shareContact, "+91 98xxxxxxxx", KeyboardType.Phone) { v -> Settings.update { it.copy(shareContact = v) } }
+                TextSetting("Send to", s.shareContact, "+91 98xxxxxxxx", KeyboardType.Phone) { v -> Settings.update { it.copy(shareContact = v) } }
+                if (!perms.sms) StatusRow(false, "", "Needs SMS permission")
+                if (!perms.location) StatusRow(false, "", "Needs location permission, or the text won't include where you are")
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton("Send my location now", { RideActions.shareLocation() }, Modifier.fillMaxWidth(), enabled = s.shareContact.isNotBlank())
             }

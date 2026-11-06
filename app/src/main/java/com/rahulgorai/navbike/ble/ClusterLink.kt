@@ -492,7 +492,7 @@ object ClusterLink {
             // the cluster's own menus and never reach the phone.
             emptyReads++
             if (emptyReads == 8 && AppState.now.buttonsSupported != false) {
-                AppState.log("Cluster sends no button data (empty button channel) — button features off")
+                AppState.log("Button channel empty — normal for N160 S until a call is on screen")
                 AppState.set { it.copy(buttonsSupported = false) }
             }
             AppState.set { it.copy(controlReads = it.controlReads + 1, controlHex = "(empty)") }
