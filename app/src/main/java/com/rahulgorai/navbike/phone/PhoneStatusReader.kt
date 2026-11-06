@@ -10,6 +10,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.telephony.TelephonyManager
 import com.rahulgorai.navbike.AppState
+import com.rahulgorai.navbike.protocol.CallStateCode
 import com.rahulgorai.navbike.protocol.PhoneStatus
 import kotlin.math.roundToInt
 
@@ -43,9 +44,13 @@ object PhoneStatusReader {
         val dnd = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
             ?.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN } ?: false
         val live = AppState.now
+        // A real call always wins; otherwise a custom message borrows the call display.
+        val msg = live.message?.takeIf { it.until > System.currentTimeMillis() && live.call == CallStateCode.NONE }
         return PhoneStatus(
             volume = vol, headset = headset, batteryLevel = level, signal = signal.coerceIn(0, 4), dnd = dnd,
-            callState = live.call, callerName = live.caller, callProgressSeconds = CallMonitor.progressSeconds(),
+            callState = msg?.style ?: live.call,
+            callerName = msg?.text ?: live.caller,
+            callProgressSeconds = if (msg != null) 0 else CallMonitor.progressSeconds(),
             missedCallCount = live.missedCalls, alertCount = live.alertCount,
             phoneModel = Build.MODEL ?: "",
         )

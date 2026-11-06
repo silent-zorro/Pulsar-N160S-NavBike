@@ -59,6 +59,13 @@ object ClusterLink {
     val MISSED: UUID = UUID.fromString(Cluster.MISSED_CALL)
     val MEDIA: UUID = UUID.fromString(Cluster.MEDIA_INFO)
     val CONTROL: UUID = UUID.fromString(Cluster.CONTROL)
+    private val DEVICE_INFO = UUID.fromString("0000180a-0000-1000-8000-00805f9b34fb")
+    private fun sig(short: String) = UUID.fromString("0000$short-0000-1000-8000-00805f9b34fb")
+    /** Standard Device Information characteristics; serial number deliberately left out. */
+    private val DEVICE_INFO_FIELDS = mapOf(
+        sig("2a29") to "Manufacturer", sig("2a24") to "Model", sig("2a27") to "Hardware",
+        sig("2a26") to "Firmware", sig("2a28") to "Software",
+    )
 
     private lateinit var appContext: Context
     private val thread = HandlerThread("ClusterLink").apply { start() }
@@ -347,6 +354,7 @@ object ClusterLink {
                 val notify = c.properties and (BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
                 if (notify && uuid != CONTROL) enqueue(Op.Notify(uuid))
             }
+            DEVICE_INFO_FIELDS.keys.filter { chars.containsKey(it) }.forEach { enqueue(Op.Read(it)) }
             sendGeneral()
             restart(heartbeat, HEARTBEAT_MS)
             restart(controlPoll, CONTROL_POLL_MS)
@@ -395,6 +403,14 @@ object ClusterLink {
                 }
                 AppState.set { it.copy(channels = desc) }
                 AppState.log("Channels: $desc")
+                // Research only: list every service the cluster exposes, and pick up the
+                // standard Device Information strings (model, firmware) for read-only reads.
+                val services = g.services.joinToString(" ") { it.uuid.toString().take(8) }
+                AppState.log("Services: $services")
+                AppState.set { it.copy(deviceInfo = "services: $services") }
+                g.getService(DEVICE_INFO)?.characteristics?.forEach { c ->
+                    if (c.uuid in DEVICE_INFO_FIELDS && c.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0) chars[c.uuid] = c
+                }
                 AppState.log("Found ${chars.size} cluster channels, requesting MTU 256")
                 g.requestMtu(256)
                 handler.postDelayed(markReady, MTU_FALLBACK_MS)
@@ -451,6 +467,12 @@ object ClusterLink {
     private fun onRead(uuid: UUID, value: ByteArray?, status: Int) {
         if (status != BluetoothGatt.GATT_SUCCESS || value == null) {
             if (uuid == CONTROL && readFailures++ % 20 == 0) AppState.log("Button channel read failed, status $status")
+            return
+        }
+        DEVICE_INFO_FIELDS[uuid]?.let { label ->
+            val text = String(value, Charsets.US_ASCII).trim { it <= ' ' }
+            AppState.log("Device info $label: $text")
+            AppState.set { it.copy(deviceInfo = it.deviceInfo + "\n$label: $text") }
             return
         }
         if (uuid != CONTROL) {

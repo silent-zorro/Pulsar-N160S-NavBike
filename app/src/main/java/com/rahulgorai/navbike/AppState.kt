@@ -14,6 +14,9 @@ import java.util.Locale
 
 enum class LinkState { IDLE, NO_PERMISSION, BLUETOOTH_OFF, NO_BIKE, CONNECTING, DISCOVERING, READY }
 
+/** Custom text shown in the cluster's caller-name area by borrowing a call state. */
+data class ClusterMessage(val text: String, val style: CallStateCode, val until: Long)
+
 data class NowPlaying(val title: String, val artist: String, val app: String, val state: PlayState)
 
 data class LiveState(
@@ -39,6 +42,9 @@ data class LiveState(
     val buttonsSupported: Boolean? = null,
     /** Notifications from channels Ride Connect never uses (0710 / 0810), for exploration. */
     val extraNotify: String = "",
+    val message: ClusterMessage? = null,
+    /** GATT services and Device Information strings read from the cluster (read-only). */
+    val deviceInfo: String = "",
 )
 
 /** Process-wide live state shared by the listener, the BLE link and the UI. */

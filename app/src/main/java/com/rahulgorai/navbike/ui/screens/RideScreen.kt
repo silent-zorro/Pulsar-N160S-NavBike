@@ -79,6 +79,12 @@ import com.rahulgorai.navbike.ui.theme.NavBikeBorders
 import com.rahulgorai.navbike.util.Permissions
 import com.rahulgorai.navbike.util.open
 import java.util.Calendar
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.rahulgorai.navbike.cluster.ClusterMessages
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,6 +138,8 @@ fun RideScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
 
             NavCard(live, settings.blink, onOpenMaps = { context.packageManager.getLaunchIntentForPackage(RideActions.MAPS)?.let { context.open(it) } })
 
+            if (settings.full) MessagePanel(live)
+
             if (settings.full) PhoneCard(live)
 
             run {
@@ -163,7 +171,7 @@ fun RideScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "button channel reads: ${live.controlReads}\n${live.controlHex.ifEmpty { "(nothing read yet)" }}\n\n" +
-                        "channels: ${live.channels}\n\nother notifications:\n${live.extraNotify.ifEmpty { "(none yet)" }}",
+                        "${live.deviceInfo}\n\nchannels: ${live.channels}\n\nother notifications:\n${live.extraNotify.ifEmpty { "(none yet)" }}",
                     fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium).padding(12.dp),
                 )
@@ -372,4 +380,53 @@ private fun test(turn: Turn, step: Int, total: Int, exit: Int, text: String, bli
     )
     AppState.log("Test frame: ${turn.label()} ${fmtDist(step)}")
     ClusterLink.sendTest(frame)
+}
+
+
+/**
+ * Custom text on the cluster, shown where the caller name goes. The N160 S ignores alerts but
+ * renders a caller name whenever a call state is set, so the message borrows one.
+ */
+@Composable
+private fun MessagePanel(live: com.rahulgorai.navbike.LiveState) {
+    var text by remember { mutableStateOf("") }
+    var seconds by remember { mutableIntStateOf(15) }
+    Panel {
+        Text("Message on cluster", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(6.dp))
+        Explainer("Shows your text where the caller name appears. It borrows the call display, so a call icon shows with it. Up to ${ClusterMessages.MAX_LEN} characters, letters and numbers only; longer text scrolls. A real call always takes over.")
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.take(ClusterMessages.MAX_LEN) },
+            label = { Text("Message") },
+            placeholder = { Text("e.g. FUEL AT 80 KM") },
+            singleLine = true,
+            supportingText = { Text("${text.length}/${ClusterMessages.MAX_LEN}") },
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(5, 15, 60).forEach { s ->
+                if (s == seconds) PrimaryButton("${s}s", { seconds = s }, Modifier.weight(1f))
+                else SecondaryButton("${s}s", { seconds = s }, Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        // Two looks to compare on the bike: "on a call" vs "incoming call" may render differently.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TertiaryButton("As ongoing call", { ClusterMessages.show(text, CallStateCode.ACTIVE, seconds) },
+                Modifier.weight(1f), icon = Icons.Filled.Chat, enabled = text.isNotBlank())
+            TertiaryButton("As incoming call", { ClusterMessages.show(text, CallStateCode.INCOMING, seconds) },
+                Modifier.weight(1f), icon = Icons.Filled.Call, enabled = text.isNotBlank())
+        }
+        Spacer(Modifier.height(8.dp))
+        TertiaryButton("As outgoing call", { ClusterMessages.show(text, CallStateCode.OUTGOING, seconds) },
+            Modifier.fillMaxWidth(), enabled = text.isNotBlank())
+        if (live.message != null && live.message.text.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton("Clear \"${live.message.text}\"", { ClusterMessages.clear() }, Modifier.fillMaxWidth(), icon = Icons.Filled.Clear)
+        }
+    }
 }

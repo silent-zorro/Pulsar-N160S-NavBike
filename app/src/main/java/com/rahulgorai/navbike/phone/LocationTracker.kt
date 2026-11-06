@@ -9,7 +9,6 @@ import android.location.LocationManager
 import com.rahulgorai.navbike.AppState
 import com.rahulgorai.navbike.ble.ClusterLink
 import com.rahulgorai.navbike.data.Settings
-import com.rahulgorai.navbike.protocol.AlertKind
 import kotlin.math.roundToInt
 
 /**
@@ -55,9 +54,13 @@ object LocationTracker {
         val now = System.currentTimeMillis()
         if (limit <= 0 || kmh <= limit) { overSince = 0; return }
         if (overSince == 0L) overSince = now
-        if (ClusterLink.nav.current == null && now - overSince > 3000 && now - lastAlertAt > 60_000) {
+        // The N160 S top display only shows TURN-XXXX distances (owner's manual), so the
+        // warning goes to the bottom display — the caller-name area — for 5 s at a time.
+        if (now - overSince > 3000 && now - lastAlertAt > 20_000) {
             lastAlertAt = now
-            ClusterLink.sendAlert(AlertKind.SMS, "Speed $kmh kmh limit $limit")
+            com.rahulgorai.navbike.cluster.ClusterMessages.show(
+                "SLOW DOWN $kmh KMH", com.rahulgorai.navbike.protocol.CallStateCode.ACTIVE, 5,
+            )
         }
     }
 }

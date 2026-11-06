@@ -119,14 +119,14 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, bottomIns
 
             // 1 — text line
             Section("Cluster text line") {
-                Explainer("The cluster has one 31-character line under the arrow.")
+                Explainer("Per the N160 S owner's manual, the top display only shows TURN-XXXX / XXXX distances, not street names, so this line is mostly for other Pulsar clusters. The speed warning below uses the bottom display instead.")
                 ChoiceRow(
                     "Show", null, s.textMode, TextMode.entries,
                     label = { when (it) { TextMode.AUTO -> "Instruction, or road if too long"; TextMode.INSTRUCTION -> "Full instruction"; TextMode.ROAD -> "Road name only" } },
                     onPick = { m -> Settings.update { it.copy(textMode = m) } },
                 )
                 ChoiceRow(
-                    "Speed warning", "Replaces the text with SLOW DOWN while you're over it. Uses GPS.",
+                    "Speed warning", "Shows SLOW DOWN in the bottom display (where caller names appear) while you're over it. Uses GPS.",
                     s.speedAlertKmh, listOf(0, 40, 50, 60, 70, 80, 90, 100, 110),
                     label = { if (it == 0) "Off" else "Above $it km/h" },
                     onPick = { v -> Settings.update { it.copy(speedAlertKmh = v) } },
@@ -174,9 +174,9 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, bottomIns
 
             // 5 — alerts
             Section("Alerts from any app") {
-                StatusRow(false, "", "Your N160 S cluster doesn't show message alerts")
+                StatusRow(false, "", "N160 S: message alerts are an icon only, and it didn't light in testing")
                 Spacer(Modifier.height(10.dp))
-                Explainer("Checked with a Bluetooth capture: Ride Connect sends WhatsApp alerts to this cluster in exactly the same format as Nav Bike, and the cluster accepts them but displays nothing. Left on in case a firmware update or a cluster setting enables them; other Pulsar clusters do show them.")
+                Explainer("The owner's manual says a message only blinks an icon for 6 seconds — never the text. In a Bluetooth capture Ride Connect sent WhatsApp alerts in exactly Nav Bike's format and the icon didn't light for either app. For text you can read, use \"Message on cluster\" on the Ride tab.")
                 Spacer(Modifier.height(6.dp))
                 NavigationRow("Apps", "${s.alertApps.size} selected", onPickApps)
                 SwitchRow("Prefix with app name", "\"Instagram: Priya\" instead of \"Priya\"", s.alertShowAppName, { v -> Settings.update { it.copy(alertShowAppName = v) } })
