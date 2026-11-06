@@ -79,6 +79,9 @@ import com.rahulgorai.navbike.ui.theme.NavBikeBorders
 import com.rahulgorai.navbike.util.Permissions
 import com.rahulgorai.navbike.util.open
 import java.util.Calendar
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.mutableIntStateOf
@@ -428,5 +431,96 @@ private fun MessagePanel(live: com.rahulgorai.navbike.LiveState) {
             Spacer(Modifier.height(10.dp))
             SecondaryButton("Clear \"${live.message.text}\"", { ClusterMessages.clear() }, Modifier.fillMaxWidth(), icon = Icons.Filled.Clear)
         }
+        androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        StandingMessageEditor()
     }
+}
+
+/**
+ * The always-there message: shown whenever connected and not navigating, for a set time after
+ * each connect / end of navigation, or permanently.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StandingMessageEditor() {
+    val s by Settings.state.collectAsStateWithLifecycle()
+    var draft by remember(s.standingText) { mutableStateOf(s.standingText) }
+    // Tick once a second so the "x s left" status counts down on screen.
+    var tick by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); tick++ } }
+    val showing = remember(tick, s) { com.rahulgorai.navbike.cluster.StandingMessage.visible() }
+    val left = remember(tick, s) { com.rahulgorai.navbike.cluster.StandingMessage.secondsLeft() }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Standing message", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "Shown while connected and not navigating — each time the bike connects or a route ends.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        androidx.compose.material3.Switch(
+            checked = s.standingEnabled,
+            onCheckedChange = { v ->
+                Settings.update { it.copy(standingEnabled = v) }
+                if (v) com.rahulgorai.navbike.cluster.StandingMessage.restart()
+                ClusterLink.pushGeneral()
+            },
+        )
+    }
+    Spacer(Modifier.height(10.dp))
+    OutlinedTextField(
+        value = draft,
+        onValueChange = { v ->
+            draft = v.take(ClusterMessages.MAX_LEN)
+            Settings.update { it.copy(standingText = draft) }
+        },
+        label = { Text("Standing message") },
+        placeholder = { Text("e.g. RIDE SAFE RAHUL") },
+        singleLine = true,
+        supportingText = { Text("${draft.length}/${ClusterMessages.MAX_LEN}") },
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(4.dp))
+    Text("Show for", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(8.dp))
+    val options = listOf(10 to "10 s", 30 to "30 s", 60 to "1 min", 300 to "5 min", 0 to "Always")
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, (secs, label) ->
+            SegmentedButton(
+                selected = s.standingSeconds == secs,
+                onClick = {
+                    Settings.update { it.copy(standingSeconds = secs) }
+                    com.rahulgorai.navbike.cluster.StandingMessage.restart()
+                    ClusterLink.pushGeneral()
+                },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                border = NavBikeBorders.interactive(),
+                label = { Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium) },
+            )
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    StatusRow(
+        ok = showing,
+        okText = if (left != null) "On the cluster now · ${left}s left" else "On the cluster now · always on",
+        badText = when {
+            !s.standingEnabled -> "Off"
+            draft.isBlank() -> "Type a message to show"
+            AppState.now.nav != null -> "Hidden while navigating"
+            AppState.now.link != LinkState.READY -> "Shows when the bike connects"
+            else -> "Not showing — tap Show now to restart the timer"
+        },
+    )
+    Spacer(Modifier.height(10.dp))
+    TertiaryButton(
+        "Show now", {
+            com.rahulgorai.navbike.cluster.StandingMessage.restart()
+            ClusterLink.pushGeneral()
+        },
+        Modifier.fillMaxWidth(), enabled = s.standingEnabled && draft.isNotBlank(),
+    )
 }

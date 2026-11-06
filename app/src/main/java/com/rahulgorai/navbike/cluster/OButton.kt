@@ -72,7 +72,7 @@ object OButton {
 
     /** Whether ○ presses in the current situation can reach the phone at all. */
     private fun reachable(ctx: OContext) =
-        ctx == OContext.INCOMING_CALL || ctx == OContext.ONGOING_CALL || active
+        ctx == OContext.INCOMING_CALL || ctx == OContext.ONGOING_CALL || active || StandingMessage.visible()
 
     /** [count] more short presses (a counter delta, so fast taps between polls still add up). */
     fun onPresses(count: Int) = main.post {

@@ -59,6 +59,11 @@ data class SettingsState(
     val oButtonRules: Map<String, OAction> = emptyMap(),
     /** What the bottom display shows when ○ is held active with nothing playing. */
     val idleText: String = "NAV BIKE",
+    /** Message shown in the bottom display while connected and not navigating. */
+    val standingEnabled: Boolean = false,
+    val standingText: String = "",
+    /** How long it shows after each connect / end of navigation; 0 = always. */
+    val standingSeconds: Int = 30,
     val themeMode: ThemeMode = ThemeMode.AUTO,
     val dynamicColor: Boolean = true,
 ) {
@@ -120,6 +125,9 @@ object Settings {
                 if (!p.getBoolean("reject_sms", true)) mapOf(OButtonRules.key(OContext.INCOMING_CALL, Gesture.HOLD) to OAction.REJECT_CALL) else emptyMap()
             },
             idleText = p.getString("idle_text", d.idleText)!!,
+            standingEnabled = p.getBoolean("standing_on", d.standingEnabled),
+            standingText = p.getString("standing_text", d.standingText)!!,
+            standingSeconds = p.getInt("standing_secs", d.standingSeconds),
             themeMode = p.enum("theme", d.themeMode),
             dynamicColor = p.getBoolean("dynamic_color", d.dynamicColor),
         )
@@ -142,6 +150,8 @@ object Settings {
             .putString("btn_media", s.launchMediaAction.name)
             .putString("o_when", s.oButtonWhen.name).putString("music_button_style", s.musicButtonStyle.name)
             .putStringSet("o_rules", OButtonRules.encode(s.oButtonRules)).putString("idle_text", s.idleText)
+            .putBoolean("standing_on", s.standingEnabled).putString("standing_text", s.standingText)
+            .putInt("standing_secs", s.standingSeconds)
             .putString("theme", s.themeMode.name).putBoolean("dynamic_color", s.dynamicColor)
             .apply()
     }

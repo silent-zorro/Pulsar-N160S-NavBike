@@ -44,9 +44,12 @@ object PhoneStatusReader {
         val dnd = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
             ?.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN } ?: false
         val live = AppState.now
-        // A real call always wins; otherwise a custom message borrows the call display.
+        // Priority: real call > one-off message > standing message > ○ button mode (song / idle text).
         val msg = live.message?.takeIf { it.until > System.currentTimeMillis() && live.call == CallStateCode.NONE }
-            ?: if (com.rahulgorai.navbike.cluster.OButton.active) com.rahulgorai.navbike.ClusterMessage(
+            ?: if (com.rahulgorai.navbike.cluster.StandingMessage.visible()) com.rahulgorai.navbike.ClusterMessage(
+                com.rahulgorai.navbike.cluster.StandingMessage.text(),
+                com.rahulgorai.navbike.cluster.OButton.style(), Long.MAX_VALUE,
+            ) else if (com.rahulgorai.navbike.cluster.OButton.active) com.rahulgorai.navbike.ClusterMessage(
                 com.rahulgorai.navbike.cluster.OButton.displayText(),
                 com.rahulgorai.navbike.cluster.OButton.style(), Long.MAX_VALUE,
             ) else null

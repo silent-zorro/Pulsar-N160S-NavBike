@@ -113,6 +113,7 @@ object ClusterLink {
         if (!navActive) return@post
         AppState.log("Navigation ended — clearing cluster")
         navActive = false
+        com.rahulgorai.navbike.cluster.StandingMessage.restart()
         nav.clear()
         stopFramesLeft = 3
         restart(tbtTicker, TBT_INTERVAL_MS)
@@ -217,7 +218,8 @@ object ClusterLink {
             // A cluster that never reports buttons only needs an occasional re-check — except
             // during a call, when the N160 S may start forwarding its call button.
             val inCall = AppState.now.call != com.rahulgorai.navbike.protocol.CallStateCode.NONE ||
-                com.rahulgorai.navbike.cluster.OButton.active
+                com.rahulgorai.navbike.cluster.OButton.active ||
+                com.rahulgorai.navbike.cluster.StandingMessage.visible()
             handler.postDelayed(this, if (AppState.now.buttonsSupported == false && !inCall) 10_000L else CONTROL_POLL_MS)
         }
     }
@@ -346,6 +348,7 @@ object ClusterLink {
         ready = true
         AppState.log("Cluster ready (MTU ${AppState.now.mtu}, ${if (Settings.now.full) "full" else "nav-only"} mode)")
         setLink(LinkState.READY)
+        com.rahulgorai.navbike.cluster.StandingMessage.restart()
         if (Settings.now.full) {
             ControlRouter.onConnected()
             if (chars.containsKey(CONTROL)) enqueue(Op.Notify(CONTROL))
