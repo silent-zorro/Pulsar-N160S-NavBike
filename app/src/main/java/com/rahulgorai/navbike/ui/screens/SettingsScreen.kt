@@ -59,7 +59,6 @@ import com.rahulgorai.navbike.util.Permissions
 @Composable
 fun SettingsScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
     val s by Settings.state.collectAsStateWithLifecycle()
-    val log by AppState.log.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pickBike by remember { mutableStateOf(false) }
 
@@ -137,16 +136,7 @@ fun SettingsScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
             }
 
             Section("Activity log") {
-                Text(
-                    text = log.take(40).joinToString("\n").ifEmpty { "Nothing yet." },
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
-                        .padding(12.dp),
-                )
+                Explainer("The full log and cluster diagnostics are on the Test tab.")
             }
 
             Section("About") {

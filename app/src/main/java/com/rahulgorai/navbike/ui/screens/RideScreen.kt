@@ -164,21 +164,6 @@ fun RideScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
                     }
                 }
             }
-
-            TestPanel(settings.blink, settings.full)
-
-            if (settings.full) Panel {
-                Text("Button diagnostics", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(6.dp))
-                Explainer("Raw data from the cluster. Press each handlebar button on different cluster screens: anything that reaches the phone appears under \"other notifications\".")
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "button channel reads: ${live.controlReads}\n${live.controlHex.ifEmpty { "(nothing read yet)" }}\n\n" +
-                        "${live.deviceInfo}\n\nchannels: ${live.channels}\n\nother notifications:\n${live.extraNotify.ifEmpty { "(none yet)" }}",
-                    fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium).padding(12.dp),
-                )
-            }
         }
     }
 }
@@ -343,48 +328,6 @@ private fun LiveLine(icon: ImageVector, text: String) {
         Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
-
-@Composable
-private fun TestPanel(blink: Boolean, full: Boolean) {
-    Panel {
-        Text("Test the cluster", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(6.dp))
-        Explainer("Each test shows on the cluster for 8 seconds. Use these at the bike before your first ride.")
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TertiaryButton("Left", { test(Turn.TURN_LEFT, 250, 3200, 0, "MG Road", blink) }, Modifier.weight(1f), icon = Icons.Filled.TurnLeft)
-            TertiaryButton("Right", { test(Turn.TURN_RIGHT, 1400, 12500, 0, "NavBike test", blink) }, Modifier.weight(1f), icon = Icons.Filled.TurnRight)
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TertiaryButton("Roundabout", { test(Turn.ROUNDABOUT_LEFT, 80, 900, 2, "Take the 2nd exit", blink) }, Modifier.weight(1f), icon = Icons.Filled.RoundaboutLeft)
-            TertiaryButton("Clear", { ClusterLink.sendTest(TbtFrame.stopFrame(), 3) }, Modifier.weight(1f), icon = Icons.Filled.Clear)
-        }
-        AnimatedVisibility(full) {
-            Column {
-                Spacer(Modifier.height(8.dp))
-                TertiaryButton("Test alert", {
-                    AppState.log("Test alert sent (${Settings.now.protocol} format)")
-                    AppState.set { it.copy(alertCount = it.alertCount + 1) }
-                    ClusterLink.pushGeneral()
-                    ClusterLink.sendAlert(AlertKind.WHATSAPP, "Nav Bike test alert")
-                }, Modifier.fillMaxWidth(), icon = Icons.Filled.Notifications)
-            }
-        }
-    }
-}
-
-private fun test(turn: Turn, step: Int, total: Int, exit: Int, text: String, blink: Boolean) {
-    val c = Calendar.getInstance().apply { add(Calendar.MINUTE, 15) }
-    val h = c.get(Calendar.HOUR).let { if (it == 0) 12 else it }
-    val frame = TbtFrame.build(
-        true, if (step < 100 && blink) turn.blinkCode else turn.code,
-        step, total, h, c.get(Calendar.MINUTE), c.get(Calendar.AM_PM) == Calendar.AM, exit, text,
-    )
-    AppState.log("Test frame: ${turn.label()} ${fmtDist(step)}")
-    ClusterLink.sendTest(frame)
-}
-
 
 /**
  * Custom text on the cluster, shown where the caller name goes. The N160 S ignores alerts but

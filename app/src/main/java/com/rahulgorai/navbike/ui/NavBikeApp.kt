@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.TwoWheeler
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,12 +69,14 @@ import com.rahulgorai.navbike.ui.screens.OButtonScreen
 import com.rahulgorai.navbike.ui.screens.PermissionsScreen
 import com.rahulgorai.navbike.ui.screens.RideScreen
 import com.rahulgorai.navbike.ui.screens.SettingsScreen
+import com.rahulgorai.navbike.ui.screens.TestScreen
 import com.rahulgorai.navbike.ui.theme.NavBikeBorders
 import com.rahulgorai.navbike.ui.theme.NavBikeMotion
 
 object Routes {
     const val RIDE = "ride"
     const val FEATURES = "features"
+    const val TEST = "test"
     const val SETTINGS = "settings"
     const val PERMISSIONS = "permissions"
     const val ALERT_APPS = "alert_apps"
@@ -85,6 +88,7 @@ private data class TopLevelTab(val route: String, val label: String, val icon: I
 private val tabs = listOf(
     TopLevelTab(Routes.RIDE, "Ride", Icons.Outlined.TwoWheeler),
     TopLevelTab(Routes.FEATURES, "Features", Icons.Outlined.Explore),
+    TopLevelTab(Routes.TEST, "Test", Icons.Outlined.Science),
     TopLevelTab(Routes.SETTINGS, "Settings", Icons.Outlined.Tune),
 )
 private val tabRoutes = tabs.map { it.route }
@@ -242,6 +246,7 @@ private fun NavBikeNavHost(nav: NavHostController, tabBottomInset: Dp) {
                 bottomInset = tabBottomInset,
             )
         }
+        composable(Routes.TEST) { TestScreen(bottomInset = tabBottomInset) }
         composable(Routes.SETTINGS) {
             SettingsScreen(onOpenPermissions = { nav.navigate(Routes.PERMISSIONS) }, bottomInset = tabBottomInset)
         }
