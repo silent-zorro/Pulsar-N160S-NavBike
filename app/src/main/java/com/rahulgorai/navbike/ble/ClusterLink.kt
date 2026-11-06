@@ -189,7 +189,7 @@ object ClusterLink {
             testFrame = null
             if (!navActive) stopFramesLeft = maxOf(stopFramesLeft, 2)
         }
-        AppState.set { it.copy(lastTbtFrame = frame) }
+        AppState.setDiag { it.copy(lastTbtFrame = frame) }
         if (ready) write(TBT, frame, true)
         return true
     }
@@ -315,7 +315,7 @@ object ClusterLink {
                 val r = if (Build.VERSION.SDK_INT >= 33) {
                     g.writeCharacteristic(c, op.data, type) == BluetoothGatt.GATT_SUCCESS
                 } else { c.writeType = type; c.value = op.data; g.writeCharacteristic(c) }
-                if (r && op.uuid == TBT) AppState.set { it.copy(framesSent = it.framesSent + 1) }
+                if (r && op.uuid == TBT) AppState.setDiag { it.copy(framesSent = it.framesSent + 1) }
                 if (r && type == BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE) { handler.post { pump() }; return }
                 r
             }
@@ -346,7 +346,7 @@ object ClusterLink {
     private val markReady = Runnable {
         if (ready || gatt == null || !chars.containsKey(TBT)) return@Runnable
         ready = true
-        AppState.log("Cluster ready (MTU ${AppState.now.mtu}, ${if (Settings.now.full) "full" else "nav-only"} mode)")
+        AppState.log("Cluster ready (MTU ${AppState.diagNow.mtu}, ${if (Settings.now.full) "full" else "nav-only"} mode)")
         setLink(LinkState.READY)
         com.rahulgorai.navbike.cluster.StandingMessage.restart()
         if (Settings.now.full) {
@@ -405,13 +405,13 @@ object ClusterLink {
                         if (p and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0) append("I")
                     }
                 }
-                AppState.set { it.copy(channels = desc) }
+                AppState.setDiag { it.copy(channels = desc) }
                 AppState.log("Channels: $desc")
                 // Research only: list every service the cluster exposes, and pick up the
                 // standard Device Information strings (model, firmware) for read-only reads.
                 val services = g.services.joinToString(" ") { it.uuid.toString().take(8) }
                 AppState.log("Services: $services")
-                AppState.set { it.copy(deviceInfo = "services: $services") }
+                AppState.setDiag { it.copy(deviceInfo = "services: $services") }
                 g.getService(DEVICE_INFO)?.characteristics?.forEach { c ->
                     if (c.uuid in DEVICE_INFO_FIELDS && c.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0) chars[c.uuid] = c
                 }
@@ -424,7 +424,7 @@ object ClusterLink {
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
             handler.post {
                 if (g != gatt) return@post
-                AppState.set { it.copy(mtu = mtu) }
+                AppState.setDiag { it.copy(mtu = mtu) }
                 handler.removeCallbacks(markReady)
                 markReady.run()
             }
@@ -476,14 +476,14 @@ object ClusterLink {
         DEVICE_INFO_FIELDS[uuid]?.let { label ->
             val text = String(value, Charsets.US_ASCII).trim { it <= ' ' }
             AppState.log("Device info $label: $text")
-            AppState.set { it.copy(deviceInfo = it.deviceInfo + "\n$label: $text") }
+            AppState.setDiag { it.copy(deviceInfo = it.deviceInfo + "\n$label: $text") }
             return
         }
         if (uuid != CONTROL) {
             val tag = uuid.toString().take(4)
             val line = "$tag (${value.size} B): ${TbtFrame.toHex(value)}"
             AppState.log("Notify $line")
-            AppState.set { it.copy(extraNotify = (line + "\n" + it.extraNotify).take(1200)) }
+            AppState.setDiag { it.copy(extraNotify = (line + "\n" + it.extraNotify).take(1200)) }
             return
         }
         if (value.isEmpty()) {
@@ -495,7 +495,7 @@ object ClusterLink {
                 AppState.log("Button channel empty — normal for N160 S until a call is on screen")
                 AppState.set { it.copy(buttonsSupported = false) }
             }
-            AppState.set { it.copy(controlReads = it.controlReads + 1, controlHex = "(empty)") }
+            AppState.setDiag { it.copy(controlReads = it.controlReads + 1, controlHex = "(empty)") }
             return
         }
         emptyReads = 0
@@ -503,8 +503,8 @@ object ClusterLink {
         if (wasEmpty) ControlRouter.onConnected()  // fresh baseline; see ControlRouter's call-state branch
         if (AppState.now.buttonsSupported != true) AppState.set { it.copy(buttonsSupported = true) }
         val hex = TbtFrame.toHex(value)
-        if (hex != AppState.now.controlHex) AppState.log("Buttons raw (${value.size} B): $hex")
-        AppState.set { it.copy(controlHex = hex, controlReads = it.controlReads + 1) }
+        if (hex != AppState.diagNow.controlHex) AppState.log("Buttons raw (${value.size} B): $hex")
+        AppState.setDiag { it.copy(controlHex = hex, controlReads = it.controlReads + 1) }
         if (!Settings.now.full) return
         val f = ControlFrame.parse(value)
         if (f == null) AppState.log("Button frame too short (${value.size} B) — not parsed")

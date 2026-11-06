@@ -22,9 +22,6 @@ data class NowPlaying(val title: String, val artist: String, val app: String, va
 data class LiveState(
     val link: LinkState = LinkState.IDLE,
     val nav: NavState? = null,
-    val lastTbtFrame: ByteArray? = null,
-    val framesSent: Long = 0,
-    val mtu: Int = 23,
     val music: NowPlaying? = null,
     val call: CallStateCode = CallStateCode.NONE,
     val caller: String = "",
@@ -32,17 +29,27 @@ data class LiveState(
     val alertCount: Int = 0,
     val missedCalls: Int = 0,
     val speedKmh: Int? = null,
-    val rawMaps: String = "",
     val lastButton: String = "",
+    /** null = not known yet; false = the cluster's button channel returns no data (N160 S). */
+    val buttonsSupported: Boolean? = null,
+    val message: ClusterMessage? = null,
+)
+
+/**
+ * Fast-changing diagnostics (frame counters, raw button bytes...). Kept apart from [LiveState]
+ * so their sub-second ticks only redraw the Test tab, not every screen that shows ride state.
+ */
+data class DiagState(
+    val lastTbtFrame: ByteArray? = null,
+    val framesSent: Long = 0,
+    val mtu: Int = 23,
+    val rawMaps: String = "",
     /** Raw CONTROL bytes as last read from the cluster, for diagnosing button handling. */
     val controlHex: String = "",
     val controlReads: Long = 0,
     val channels: String = "",
-    /** null = not known yet; false = the cluster's button channel returns no data (N160 S). */
-    val buttonsSupported: Boolean? = null,
     /** Notifications from channels Ride Connect never uses (0710 / 0810), for exploration. */
     val extraNotify: String = "",
-    val message: ClusterMessage? = null,
     /** GATT services and Device Information strings read from the cluster (read-only). */
     val deviceInfo: String = "",
 )
@@ -58,6 +65,11 @@ object AppState {
     private val fmt = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     fun set(block: (LiveState) -> LiveState) = _live.update(block)
+
+    private val _diag = MutableStateFlow(DiagState())
+    val diag: StateFlow<DiagState> = _diag.asStateFlow()
+    val diagNow: DiagState get() = _diag.value
+    fun setDiag(block: (DiagState) -> DiagState) = _diag.update(block)
 
     fun log(msg: String) {
         // Log.w, not Log.i: HyperOS drops info-level lines from third-party apps.

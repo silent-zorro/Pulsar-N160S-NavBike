@@ -18,7 +18,15 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // The build to actually ride with: R8-shrunk, optimised and not debuggable.
+            // A debuggable app is barely AOT-compiled, which is what made the debug build feel
+            // sluggish to tap and type in even though scrolling stayed smooth.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Personal sideloaded app: sign with the debug key so it installs over the debug
+            // build and keeps its settings. Swap for a real keystore before sharing it.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

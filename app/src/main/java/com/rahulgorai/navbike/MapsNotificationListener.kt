@@ -68,12 +68,8 @@ class MapsNotificationListener : NotificationListenerService() {
             }
         }
 
-        AppState.set {
-            it.copy(
-                nav = nav,
-                rawMaps = "title=${raw.title}\nsub=${raw.subText}\nprogress=${raw.progress}/${raw.progressMax}",
-            )
-        }
+        AppState.set { it.copy(nav = nav) }
+        AppState.setDiag { it.copy(rawMaps = "title=${raw.title}\nsub=${raw.subText}\nprogress=${raw.progress}/${raw.progressMax}") }
         ClusterLink.onNavUpdate(nav)
     }
 

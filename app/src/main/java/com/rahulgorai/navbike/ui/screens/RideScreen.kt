@@ -153,10 +153,7 @@ fun RideScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
                         badText = linkText(live.link),
                     )
                     Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatTile("Turn frames sent", live.framesSent.toString(), Modifier.weight(1f))
-                        StatTile("MTU", live.mtu.toString(), Modifier.weight(1f))
-                    }
+                    LinkStats()
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PrimaryButton("Connect", { ClusterLink.connect() }, Modifier.weight(1f), icon = Icons.Filled.Bluetooth)
@@ -390,7 +387,9 @@ private fun StandingMessageEditor() {
     var draft by remember(s.standingText) { mutableStateOf(s.standingText) }
     // Tick once a second so the "x s left" status counts down on screen.
     var tick by remember { mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); tick++ } }
+    // Only a timed message needs a live countdown; otherwise don't redraw every second.
+    val counting = s.standingEnabled && s.standingSeconds > 0
+    androidx.compose.runtime.LaunchedEffect(counting) { while (counting) { kotlinx.coroutines.delay(1000); tick++ } }
     val showing = remember(tick, s) { com.rahulgorai.navbike.cluster.StandingMessage.visible() }
     val left = remember(tick, s) { com.rahulgorai.navbike.cluster.StandingMessage.secondsLeft() }
 
@@ -466,4 +465,15 @@ private fun StandingMessageEditor() {
         },
         Modifier.fillMaxWidth(), enabled = s.standingEnabled && draft.isNotBlank(),
     )
+}
+
+
+/** Its own composable so the counter ticking during navigation redraws only these two tiles. */
+@Composable
+private fun LinkStats() {
+    val diag by AppState.diag.collectAsStateWithLifecycle()
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StatTile("Turn frames sent", diag.framesSent.toString(), Modifier.weight(1f))
+        StatTile("MTU", diag.mtu.toString(), Modifier.weight(1f))
+    }
 }

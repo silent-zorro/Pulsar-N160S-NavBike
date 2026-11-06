@@ -61,6 +61,7 @@ fun TestScreen(bottomInset: Dp) {
     val live by AppState.live.collectAsStateWithLifecycle()
     val settings by Settings.state.collectAsStateWithLifecycle()
     val log by AppState.log.collectAsStateWithLifecycle()
+    val diag by AppState.diag.collectAsStateWithLifecycle()
     var blinkTest by remember { mutableStateOf(false) }
     var distance by remember { mutableIntStateOf(250) }
     var lastTested by remember { mutableStateOf<Turn?>(null) }
@@ -144,8 +145,8 @@ fun TestScreen(bottomInset: Dp) {
                 Spacer(Modifier.height(10.dp))
                 Mono(
                     "last ○: ${live.lastButton.ifEmpty { "—" }}\n" +
-                        "button channel reads: ${live.controlReads}\n${live.controlHex.ifEmpty { "(nothing read yet)" }}\n\n" +
-                        "${live.deviceInfo}\n\nchannels: ${live.channels}\n\nother notifications:\n${live.extraNotify.ifEmpty { "(none yet)" }}",
+                        "button channel reads: ${diag.controlReads}\n${diag.controlHex.ifEmpty { "(nothing read yet)" }}\n\n" +
+                        "${diag.deviceInfo}\n\nchannels: ${diag.channels}\n\nother notifications:\n${diag.extraNotify.ifEmpty { "(none yet)" }}",
                 )
             }
 
