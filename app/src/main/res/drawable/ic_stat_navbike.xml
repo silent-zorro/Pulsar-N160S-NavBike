@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Status-bar / notification icon: the launcher mark (gauge arc + navigation arrow) on its own.
+  Notification icons must be white-on-transparent; the system tints them. Paths are the
+  launcher foreground's, cropped to the mark with a translated group.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="60" android:viewportHeight="60">
+    <group android:translateX="-24" android:translateY="-21">
+        <path
+            android:pathData="M37.03,70.97 A24,24 0 1,1 70.97,70.97"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="6.5"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M54,36.5 L65.5,67.5 L54,60.5 L42.5,67.5 Z" />
+    </group>
+</vector>

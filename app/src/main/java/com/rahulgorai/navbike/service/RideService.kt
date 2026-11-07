@@ -111,7 +111,8 @@ class RideService : Service() {
         }
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_bike)
+            .setSmallIcon(R.drawable.ic_stat_navbike)
+            .setColor(0xFF1F4E79.toInt())
             .setContentTitle("Nav Bike")
             .setContentText(text)
             .setOngoing(true)
