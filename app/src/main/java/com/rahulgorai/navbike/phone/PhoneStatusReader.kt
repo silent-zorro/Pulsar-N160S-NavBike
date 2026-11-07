@@ -53,10 +53,13 @@ object PhoneStatusReader {
                 com.rahulgorai.navbike.cluster.OButton.displayText(),
                 com.rahulgorai.navbike.cluster.OButton.style(), Long.MAX_VALUE,
             ) else null
+        val (state, name) = com.rahulgorai.navbike.cluster.DisplayDriver.resolve(
+            msg?.style ?: live.call, msg?.text ?: live.caller, borrowed = msg != null,
+        )
         return PhoneStatus(
             volume = vol, headset = headset, batteryLevel = level, signal = signal.coerceIn(0, 4), dnd = dnd,
-            callState = msg?.style ?: live.call,
-            callerName = msg?.text ?: live.caller,
+            callState = state,
+            callerName = name,
             callProgressSeconds = if (msg != null) 0 else CallMonitor.progressSeconds(),
             missedCallCount = live.missedCalls, alertCount = live.alertCount,
             phoneModel = Build.MODEL ?: "",

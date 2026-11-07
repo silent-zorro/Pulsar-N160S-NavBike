@@ -89,8 +89,11 @@ object ClusterFrames {
         b[15] = s.alertCount.coerceIn(0, 255).toByte()
         b[16] = a.alertsGet.toByte()
         if (s.callState in CALL_STATES_WITH_NAME) {
-            val name = ascii(s.callerName, 30)
-            if (name.isNotEmpty()) {
+            val text = ascii(s.callerName, 29)
+            if (text.isNotEmpty()) {
+                // The N160 S drops the first character of this field — seen on the bike as
+                // "URA" for "BURA" and "AHUL" for "RAHUL", fixed by a leading space. So pad it.
+                val name = byteArrayOf(' '.code.toByte()) + text
                 b[18] = 1
                 b[20] = name.size.toByte()
                 System.arraycopy(name, 0, b, 21, name.size)

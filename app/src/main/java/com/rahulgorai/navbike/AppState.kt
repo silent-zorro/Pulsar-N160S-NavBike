@@ -76,5 +76,29 @@ object AppState {
         Log.w("NavBike", msg)
         val line = "${fmt.format(Date())}  $msg"
         _log.update { (listOf(line) + it).take(80) }
+        logFile?.let { f -> fileWriter.execute { appendLine(f, "${dayFmt.format(Date())}  $msg") } }
+    }
+
+    // ---- Persistent log: survives the ride even after logcat's ring buffer has rolled over.
+    private var logFile: java.io.File? = null
+    private val fileWriter = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val dayFmt = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
+    private const val MAX_LOG_BYTES = 1_000_000L
+
+    fun initLogFile(context: android.content.Context) {
+        logFile = java.io.File(context.filesDir, "navbike.log")
+    }
+
+    /** The log file (current part) — for sharing from the Test tab. */
+    fun logFile(): java.io.File? = logFile
+
+    private fun appendLine(f: java.io.File, line: String) {
+        try {
+            if (f.length() > MAX_LOG_BYTES) {
+                val old = java.io.File(f.parentFile, "navbike.log.1")
+                old.delete(); f.renameTo(old)
+            }
+            f.appendText(line + "\n")
+        } catch (_: Exception) {}
     }
 }

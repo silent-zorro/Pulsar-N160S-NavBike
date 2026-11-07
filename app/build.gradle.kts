@@ -28,6 +28,12 @@ android {
             // build and keeps its settings. Swap for a real keystore before sharing it.
             signingConfig = signingConfigs.getByName("debug")
         }
+        debug {
+            // Installs next to the release app as its own "Nav Bike Debug", so testing never
+            // means uninstalling (and losing the settings of) the one you ride with.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -13,6 +13,8 @@ import com.rahulgorai.navbike.phone.RideActions
 class NavBikeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        AppState.initLogFile(this)
+        AppState.log("App start, version ${packageManager.getPackageInfo(packageName, 0).versionName}")
         Settings.init(this)
         ClusterLink.init(this)
         IconClassifier.init(this)
