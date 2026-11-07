@@ -27,10 +27,9 @@ import com.rahulgorai.navbike.protocol.PlayState
 object OButton {
     /**
      * Gap after the last tap before the count is acted on (only when 2/3 taps are mapped).
-     * Longer than a phone would use: after each tap the borrowed call display is re-armed
-     * (~1 s, see [DisplayDriver]) before the cluster will forward the next one.
+     * Taps are seen within 150 ms (fast polling), so ~0.3–0.6 s between taps works.
      */
-    const val CLICK_WINDOW_MS = 1800L
+    const val CLICK_WINDOW_MS = 1000L
 
     private val main = Handler(Looper.getMainLooper())
     private var pending = 0
@@ -72,11 +71,17 @@ object OButton {
         return raw.replace(Regex("[^\\x20-\\x7E]"), "").trim().take(ClusterMessages.MAX_LEN).ifEmpty { "NAV BIKE" }
     }
 
-    fun style(): CallStateCode = Settings.now.musicButtonStyle
+    /** Only "incoming" passes ○ through (the steady "ongoing" style was tested and doesn't). */
+    fun style(): CallStateCode = CallStateCode.INCOMING
+
+    /** Any call display Nav Bike is showing itself (song, standing/one-off message, tap test). */
+    val displayBorrowed: Boolean
+        get() = active || StandingMessage.visible() || TapTest.isActive ||
+            (AppState.now.message?.let { it.until > System.currentTimeMillis() && it.text.isNotEmpty() } ?: false)
 
     /** Whether ○ presses in the current situation can reach the phone at all. */
     private fun reachable(ctx: OContext) =
-        ctx == OContext.INCOMING_CALL || ctx == OContext.ONGOING_CALL || active || StandingMessage.visible()
+        ctx == OContext.INCOMING_CALL || ctx == OContext.ONGOING_CALL || displayBorrowed
 
     /** [count] more short presses (a counter delta, so fast taps between polls still add up). */
     fun onPresses(count: Int) = main.post {
@@ -84,8 +89,6 @@ object OButton {
         val ctx = if (pending > 0) pendingCtx else context()
         if (!reachable(ctx)) { AppState.log("○ tap ignored (${ctx.label}, button mode off)"); return@post }
         AppState.log("○ tap ×$count (${ctx.label})")
-        // Borrowed display: end the pretend call for a beat so the cluster forwards the next tap.
-        if (ctx != OContext.INCOMING_CALL && ctx != OContext.ONGOING_CALL) DisplayDriver.rearm("after ○ tap")
         val rules = Settings.now.oButtonRules
         if (pending == 0 && !OButtonRules.needsCountWindow(rules, ctx)) {
             // Only "1 tap" means anything here: act now rather than making a call wait 1.2 s.
@@ -111,7 +114,6 @@ object OButton {
         main.removeCallbacks(finishTaps); pending = 0
         val ctx = context()
         if (!reachable(ctx)) { AppState.log("○ hold ignored (${ctx.label}, button mode off)"); return@post }
-        if (ctx != OContext.INCOMING_CALL && ctx != OContext.ONGOING_CALL) DisplayDriver.rearm("after ○ hold")
         fire(ctx, Gesture.HOLD)
     }
 

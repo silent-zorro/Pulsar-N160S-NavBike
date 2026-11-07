@@ -39,7 +39,7 @@ object ControlRouter {
     fun onControl(f: ControlFrame, afterEmpty: Boolean = false) {
         val prev = last
         last = f
-        if (prev == null && afterEmpty && (AppState.now.call != CallStateCode.NONE || OButton.active)) {
+        if (prev == null && afterEmpty && (AppState.now.call != CallStateCode.NONE || OButton.displayBorrowed)) {
             // N160 S: the channel was empty until the cluster entered a call display (real or
             // borrowed), so this first frame may already carry the ○ press that switched it on.
             // Count the call bytes from zero instead of swallowing them as a bootstrap.
@@ -48,8 +48,9 @@ object ControlRouter {
             acks.callRejectWithSms = f.callRejectWithSms; acks.takeMeHome = f.takeMeHome
             acks.skipNext = f.skipNext; acks.skipPrev = f.skipPrev
             acks.missedCallGet = f.missedCallGet; acks.alertsGet = f.alertGet
-            OButton.onPresses(f.callAccept and 0xFF)
-            OButton.onHold(f.callReject and 0xFF)
+            // Verified on the bike: these bytes toggle 0/1 per press, so non-zero = one press.
+            if (f.callAccept != 0) { if (TapTest.isActive) TapTest.record("tap") else OButton.onPresses(1) }
+            if (f.callReject != 0) { if (TapTest.isActive) TapTest.record("hold") else OButton.onHold(1) }
             ClusterLink.pushGeneral()
             return
         }
@@ -70,17 +71,18 @@ object ControlRouter {
             val ignore = Settings.now.protocol == ProtocolGen.CLASSIC && f.volume == 0 && PhoneStatusReader.lastVolume > 1
             if (!ignore) { press("Volume ${f.volume}"); RideActions.setVolume(f.volume) }
         }
+        // ○ bytes flip 0/1 on every press (byte 1 = tap, byte 2 = 3 s hold). Clean and regular once
+        // the status frames were Classic (bike log 23:31–23:35); Ride Connect also treats any
+        // change as one press. Fast polling (150 ms) keeps two presses from cancelling out.
         if (f.callAccept != prev.callAccept) {
-            // ○ short press(es): counter delta, so several fast taps between two polls still count.
             acks.callAccept = f.callAccept
             changed = true
-            OButton.onPresses((f.callAccept - prev.callAccept) and 0xFF)
+            if (TapTest.isActive) TapTest.record("tap") else OButton.onPresses(1)
         }
         if (f.callReject != prev.callReject) {
-            // ○ held for 3 s.
             acks.callReject = f.callReject
             changed = true
-            OButton.onHold((f.callReject - prev.callReject) and 0xFF)
+            if (TapTest.isActive) TapTest.record("hold") else OButton.onHold(1)
         }
         if (f.callRejectWithSms != prev.callRejectWithSms) {
             press("Reject with SMS"); acks.callRejectWithSms = f.callRejectWithSms

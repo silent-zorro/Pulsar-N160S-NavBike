@@ -63,6 +63,14 @@ object ClusterFrames {
 
     private var heartbeat = 0
 
+    /** Prefix the caller-name field (classic frame). Toggled from the Test tab. */
+    @Volatile var padName = false
+
+    /**
+     * What goes in front of the name when [padName] is on (Test tab experiments only).
+     */
+    @Volatile var padBytes: ByteArray = byteArrayOf(' '.code.toByte())
+
     fun general(gen: ProtocolGen, s: PhoneStatus, a: Acks): ByteArray =
         if (gen == ProtocolGen.V2) generalV2(s, a) else generalClassic(s, a)
 
@@ -91,9 +99,9 @@ object ClusterFrames {
         if (s.callState in CALL_STATES_WITH_NAME) {
             val text = ascii(s.callerName, 29)
             if (text.isNotEmpty()) {
-                // The N160 S drops the first character of this field — seen on the bike as
-                // "URA" for "BURA" and "AHUL" for "RAHUL", fixed by a leading space. So pad it.
-                val name = byteArrayOf(' '.code.toByte()) + text
+                // Off by default: the missing first letter turned out to be V2 frames being read
+                // as Classic (HCI capture). Kept switchable for the Test tab's name tests.
+                val name = if (padName) padBytes + text else text
                 b[18] = 1
                 b[20] = name.size.toByte()
                 System.arraycopy(name, 0, b, 21, name.size)

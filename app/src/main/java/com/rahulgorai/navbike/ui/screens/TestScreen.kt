@@ -129,6 +129,10 @@ fun TestScreen(bottomInset: Dp) {
                 TertiaryButton("Clear the cluster", { ClusterLink.sendTest(TbtFrame.stopFrame(), 3) }, Modifier.fillMaxWidth(), icon = Icons.Filled.Clear)
             }
 
+            TapTestSection()
+
+            NameFieldSection()
+
             Section("Alerts") {
                 Explainer("Sends a WhatsApp-style alert and bumps the unread count. On the N160 S this only lights an icon, per the owner's manual.")
                 Spacer(Modifier.height(10.dp))
@@ -183,4 +187,62 @@ private fun sendTurn(turn: Turn, step: Int, blink: Boolean) {
     )
     AppState.log("Test frame: ${turn.label()} ${fmtDist(step)}${if (blink) " (blink)" else ""}")
     ClusterLink.sendTest(frame)
+}
+
+
+/** Runs [com.rahulgorai.navbike.cluster.NameFieldTest] and shows which text is on the cluster now. */
+@Composable
+private fun NameFieldSection() {
+    val running by com.rahulgorai.navbike.cluster.NameFieldTest.current.collectAsStateWithLifecycle()
+    var pad by remember { mutableStateOf(com.rahulgorai.navbike.protocol.ClusterFrames.padName) }
+    Section("Caller-name area") {
+        Explainer(
+            "Shows ${com.rahulgorai.navbike.cluster.NameFieldTest.SAMPLES.joinToString(", ")} — " +
+                "${com.rahulgorai.navbike.cluster.NameFieldTest.STEP_SECONDS} s each. Write down what the cluster shows for each one.",
+        )
+        SwitchRow("Add a leading space", "Run once with this on and once off", pad, { v ->
+            pad = v
+            com.rahulgorai.navbike.protocol.ClusterFrames.padName = v
+        })
+        Spacer(Modifier.height(8.dp))
+        if (running != null) {
+            StatusRow(true, "Now on the cluster: $running", "")
+            Spacer(Modifier.height(8.dp))
+            TertiaryButton("Stop", { com.rahulgorai.navbike.cluster.NameFieldTest.stop() }, Modifier.fillMaxWidth())
+        } else {
+            TertiaryButton("Run name test", { com.rahulgorai.navbike.cluster.NameFieldTest.start(pad) }, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            TertiaryButton("Run padding test (RAHUL × ${com.rahulgorai.navbike.cluster.NameFieldTest.PADS.size})", {
+                com.rahulgorai.navbike.cluster.NameFieldTest.startPadTest()
+            }, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Padding test: note which numbers show all five letters R A H U L.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+
+/** Live list of ○ presses as the phone receives them (see [com.rahulgorai.navbike.cluster.TapTest]). */
+@Composable
+private fun TapTestSection() {
+    val active by com.rahulgorai.navbike.cluster.TapTest.active.collectAsStateWithLifecycle()
+    val presses by com.rahulgorai.navbike.cluster.TapTest.presses.collectAsStateWithLifecycle()
+    Section("○ tap test") {
+        Explainer("Puts \"TAP TEST\" on the cluster and lists every ○ press the phone receives, with the time since the previous one. No music or call action runs. Tap at different speeds — one per second, then faster — and compare with how many times you pressed.")
+        Spacer(Modifier.height(10.dp))
+        if (active) {
+            StatusRow(true, "Listening — ${presses.count { it.kind == "tap" }} taps, ${presses.count { it.kind == "hold" }} holds received", "")
+            Spacer(Modifier.height(8.dp))
+            TertiaryButton("Stop tap test", { com.rahulgorai.navbike.cluster.TapTest.stop() }, Modifier.fillMaxWidth())
+        } else {
+            TertiaryButton("Start tap test", { com.rahulgorai.navbike.cluster.TapTest.start() }, Modifier.fillMaxWidth())
+        }
+        if (presses.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Mono(presses.take(30).joinToString("\n") { p -> "${p.time}  ${p.kind}${p.gapMs?.let { "  +${it} ms" } ?: ""}" })
+        }
+    }
 }

@@ -32,7 +32,7 @@ class ClusterFramesTest {
         assertEquals(4, u(f[2]))
         assertEquals(0, u(f[3])); assertEquals(1, u(f[4]))   // not in an active call
         assertEquals(9, u(f[5])); assertEquals(2, u(f[13])); assertEquals(4, u(f[14])); assertEquals(5, u(f[15]))
-        assertEquals(1, u(f[18])); assertEquals(5, u(f[20])); assertEquals(" Amit", String(f, 21, 5))  // leading pad: the cluster drops char 1
+        assertEquals(1, u(f[18])); assertEquals(4, u(f[20])); assertEquals("Amit", String(f, 21, 4))  // Classic: len @20, text @21 (verified on the bike)
     }
 
     @Test fun v2GeneralChecksumAndModel() {

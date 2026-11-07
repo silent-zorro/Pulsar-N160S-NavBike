@@ -103,15 +103,6 @@ fun SettingsScreen(onOpenPermissions: () -> Unit, bottomInset: Dp) {
                 )
             }
 
-            Section("Cluster protocol") {
-                Segments(listOf(ProtocolGen.CLASSIC to "Classic", ProtocolGen.V2 to "V2"), s.protocol) { p ->
-                    Settings.update { it.copy(protocol = p) }
-                    ClusterLink.pushGeneral()
-                }
-                Spacer(Modifier.height(12.dp))
-                Explainer("Bajaj uses two versions of the status/alert packets and picks one per model from its servers. Turn-by-turn is the same in both. If phone battery, signal or caller names look wrong on the cluster in Full mode, try the other one.")
-            }
-
             Section("Appearance") {
                 RowLabel("Theme")
                 Spacer(Modifier.height(10.dp))

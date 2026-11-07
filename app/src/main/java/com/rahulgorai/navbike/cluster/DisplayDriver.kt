@@ -9,52 +9,60 @@ import com.rahulgorai.navbike.protocol.CallStateCode
 /**
  * Sequences the cluster's call display when Nav Bike borrows it (messages, song, ○ button mode).
  *
- * Observed on the N160 S: the cluster takes the name and arms the ○ button when a call *starts*.
- * Holding the same "incoming call" while changing the text, or after a ○ press, it keeps the old
- * text and stops forwarding presses. A real call always ends with ENDED before the next one,
- * so a borrowed display does the same: ENDED for a moment, then the new call state.
+ * The cluster keeps the name it got when a call started, so changing a borrowed text in place
+ * didn't show (seen on the bike). A real call always ends with ENDED; a borrowed one does the
+ * same — exactly one short ENDED gap per change of borrowed text, or when leaving it.
+ * ○ presses need no gap: the bike log shows them arriving continuously while "incoming".
  */
 object DisplayDriver {
     /** How long ENDED is held so at least one heartbeat carries it (heartbeat is 1 s). */
-    const val ENDED_MS = 900L
+    const val ENDED_MS = 1100L
 
     private val main = Handler(Looper.getMainLooper())
-    @Volatile private var endedUntil = 0L
-    @Volatile private var lastState = CallStateCode.NONE
-    @Volatile private var lastText = ""
-    @Volatile private var lastBorrowed = false
+    private var endedUntil = 0L
+    /** What the display is meant to show once any gap is over. */
+    private var targetState = CallStateCode.NONE
+    private var targetText = ""
+    private var targetBorrowed = false
+    /** What was last actually sent, for logging real changes only. */
+    private var sentState = CallStateCode.NONE
+    private var sentText = ""
 
-    /** End the borrowed call for a beat so the cluster re-arms (after a ○ press, say). */
-    fun rearm(reason: String) {
-        endedUntil = System.currentTimeMillis() + ENDED_MS
-        AppState.log("Display: re-arm ($reason)")
-        ClusterLink.pushGeneral()
-        // Push again right after the gap so the call display comes back without waiting a beat.
-        main.postDelayed({ ClusterLink.pushGeneral() }, ENDED_MS + 50)
-    }
+    /** Short gap used to clear the cluster's ○ latch after a press on a borrowed display. */
+    const val REARM_MS = 400L
 
     /**
-     * Given what the heartbeat wants to show, return what to actually send.
-     * [borrowed] is true when the call state is ours (message / song), false for a real call.
+     * End the borrowed call for [REARM_MS], then show it again. The cluster latches "accepted"
+     * after a ○ tap and ignores further taps until the call display ends; this clears it so the
+     * next tap counts. Not used on real calls (there a tap really answers).
      */
     @Synchronized
+    fun rearm(reason: String) {
+        val now = System.currentTimeMillis()
+        endedUntil = maxOf(endedUntil, now + REARM_MS)
+        AppState.log("Display: re-arm ($reason)")
+        ClusterLink.pushGeneral()
+        main.postDelayed({ ClusterLink.pushGeneral() }, REARM_MS + 30)
+    }
+
+    @Synchronized
     fun resolve(state: CallStateCode, text: String, borrowed: Boolean, now: Long = System.currentTimeMillis()): Pair<CallStateCode, String> {
-        val wasBorrowedCall = lastBorrowed && lastState in CALL_STATES
-        val changed = state != lastState || text != lastText
-        // Leaving or changing a borrowed call: insert ENDED like a real call would.
-        if (wasBorrowedCall && changed && now >= endedUntil && !(state == CallStateCode.ENDED)) {
+        val changed = state != targetState || text != targetText
+        if (changed) {
+            val leavingBorrowedCall = targetBorrowed && targetState in CALL_STATES
             val toRealCall = !borrowed && state in CALL_STATES
-            if (!toRealCall) {
+            if (leavingBorrowedCall && !toRealCall && state != CallStateCode.ENDED) {
+                // One gap per change. The target moves now, so the next beat doesn't re-trigger.
                 endedUntil = now + ENDED_MS
                 main.postDelayed({ ClusterLink.pushGeneral() }, ENDED_MS + 50)
             }
+            targetState = state; targetText = text; targetBorrowed = borrowed
         }
         val out = if (now < endedUntil) CallStateCode.ENDED to "" else state to text
-        if (out.first != lastState || out.second != lastText) {
-            AppState.log("Display: ${out.first.name.lowercase()}${if (out.second.isNotEmpty()) " '${out.second}'" else ""}${if (borrowed) " (borrowed)" else ""}")
+        if (out.first != sentState || out.second != sentText) {
+            AppState.log("Display: ${out.first.name.lowercase()}" + (if (out.second.isNotEmpty()) " '${out.second}'" else "") + (if (borrowed) " (borrowed)" else ""))
+            sentState = out.first; sentText = out.second
         }
-        // Remember the *intended* state while ENDED is showing, so the gap isn't re-triggered.
-        if (now >= endedUntil) { lastState = state; lastText = text; lastBorrowed = borrowed }
         return out
     }
 

@@ -46,6 +46,7 @@ object ClusterLink {
     private const val TBT_INTERVAL_MS = 800L
     private const val HEARTBEAT_MS = 1000L
     private const val CONTROL_POLL_MS = 700L
+    private const val FAST_POLL_MS = 150L
     private const val OP_TIMEOUT_MS = 2500L
     private const val MTU_FALLBACK_MS = 2500L
     private const val NAV_ONLY_IDLE_MS = 90_000L
@@ -214,13 +215,18 @@ object ClusterLink {
         override fun run() {
             if (!ready || !Settings.now.full) return
             if (chars.containsKey(CONTROL) && queue.none { it is Op.Read } && inFlight !is Op.Read) enqueue(Op.Read(CONTROL))
-            // A cluster that never reports buttons only needs an occasional re-check.
-            // A cluster that never reports buttons only needs an occasional re-check — except
-            // during a call, when the N160 S may start forwarding its call button.
-            val inCall = AppState.now.call != com.rahulgorai.navbike.protocol.CallStateCode.NONE ||
+            // ○ flips a byte per press, so while it can arrive, read fast: two presses inside one
+            // read interval would flip it back and vanish. Otherwise an occasional re-check.
+            val oActive = AppState.now.call != com.rahulgorai.navbike.protocol.CallStateCode.NONE ||
                 com.rahulgorai.navbike.cluster.OButton.active ||
-                com.rahulgorai.navbike.cluster.StandingMessage.visible()
-            handler.postDelayed(this, if (AppState.now.buttonsSupported == false && !inCall) 10_000L else CONTROL_POLL_MS)
+                com.rahulgorai.navbike.cluster.StandingMessage.visible() ||
+                com.rahulgorai.navbike.cluster.TapTest.isActive ||
+                (AppState.now.message?.let { it.until > System.currentTimeMillis() } ?: false)
+            handler.postDelayed(this, when {
+                oActive -> FAST_POLL_MS
+                AppState.now.buttonsSupported == false -> 10_000L
+                else -> CONTROL_POLL_MS
+            })
         }
     }
 

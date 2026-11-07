@@ -100,7 +100,9 @@ object Settings {
             bikeAddress = p.getString("bike_addr", d.bikeAddress)!!,
             bikeName = p.getString("bike_name", d.bikeName)!!,
             mode = p.enum("mode", d.mode),
-            protocol = p.enum("protocol", d.protocol),
+            // Always Classic: Ride Connect's own traffic to this bike is Classic (HCI capture), and
+            // V2 frames make the cluster read the name one byte late ("1Hello" shows as "Hello").
+            protocol = ProtocolGen.CLASSIC,
             navEnabled = p.getBoolean("enabled", d.navEnabled),
             blink = p.getBoolean("blink", d.blink),
             textMode = p.enum("text_mode", d.textMode),

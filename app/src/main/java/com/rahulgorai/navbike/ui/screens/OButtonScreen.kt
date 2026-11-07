@@ -119,14 +119,6 @@ fun OButtonScreen(onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(s.oButtonWhen.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (s.oButtonWhen != OButtonWhen.OFF) {
-                    ChoiceRow(
-                        "Display style", "Incoming is the style verified to pass ○ through",
-                        s.musicButtonStyle, listOf(CallStateCode.INCOMING, CallStateCode.ACTIVE),
-                        label = { if (it == CallStateCode.INCOMING) "Incoming call (blinking icon)" else "Ongoing call (steady icon)" },
-                        onPick = { v -> Settings.update { it.copy(musicButtonStyle = v) } },
-                    )
-                }
                 if (s.oButtonWhen == OButtonWhen.ALWAYS) {
                     Spacer(Modifier.height(6.dp))
                     var idle by remember(s.idleText) { mutableStateOf(s.idleText) }
