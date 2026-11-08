@@ -27,9 +27,10 @@ import com.rahulgorai.navbike.protocol.PlayState
 object OButton {
     /**
      * Gap after the last tap before the count is acted on (only when 2/3 taps are mapped).
-     * Taps are seen within 150 ms (fast polling), so ~0.3–0.6 s between taps works.
+     * The N160 S never reported two taps less than ~1.2 s apart (bike log), so a double tap
+     * means two taps ~1.2–1.5 s apart; this window has to outlast that gap.
      */
-    const val CLICK_WINDOW_MS = 1000L
+    const val CLICK_WINDOW_MS = 1900L
 
     private val main = Handler(Looper.getMainLooper())
     private var pending = 0

@@ -33,7 +33,12 @@ object ControlRouter {
     val alertQueue = ArrayDeque<PendingAlert>()
     val missedQueue = ArrayDeque<PendingMissed>()
 
-    fun onConnected() { last = null }
+    fun onConnected() { last = null; acceptRoseAt = 0 }
+
+    /** When the tap byte last went 0→1; its automatic fall comes ~2.3 s later. */
+    private var acceptRoseAt = 0L
+    /** Measured on the bike: the cluster's own reset lands 2.27–2.31 s after a tap. */
+    private val AUTO_RESET_MS = 2000L..2600L
 
     /** [afterEmpty]: the button channel was returning no data until this frame (N160 S). */
     fun onControl(f: ControlFrame, afterEmpty: Boolean = false) {
@@ -71,18 +76,29 @@ object ControlRouter {
             val ignore = Settings.now.protocol == ProtocolGen.CLASSIC && f.volume == 0 && PhoneStatusReader.lastVolume > 1
             if (!ignore) { press("Volume ${f.volume}"); RideActions.setVolume(f.volume) }
         }
-        // ○ bytes flip 0/1 on every press (byte 1 = tap, byte 2 = 3 s hold). Clean and regular once
-        // the status frames were Classic (bike log 23:31–23:35); Ride Connect also treats any
-        // change as one press. Fast polling (150 ms) keeps two presses from cancelling out.
+        // ○ tap byte (bike logs 2026-11-08/09): each press flips it, and ~2.3 s after it goes to 1
+        // the cluster puts it back to 0 by itself. That automatic fall is not a press — counting it
+        // made one tap pause and then un-pause. Hold byte: rises when the 3 s hold registers and
+        // drops on release, so only the rise is a hold.
         if (f.callAccept != prev.callAccept) {
             acks.callAccept = f.callAccept
             changed = true
-            if (TapTest.isActive) TapTest.record("tap") else OButton.onPresses(1)
+            val now = System.currentTimeMillis()
+            val sinceRise = now - acceptRoseAt
+            val autoReset = f.callAccept == 0 && acceptRoseAt > 0 && sinceRise in AUTO_RESET_MS
+            if (f.callAccept != 0) acceptRoseAt = now else acceptRoseAt = 0
+            if (autoReset) {
+                AppState.log("○ auto-reset after ${sinceRise} ms (not a press)")
+            } else {
+                if (TapTest.isActive) TapTest.record("tap") else OButton.onPresses(1)
+            }
         }
         if (f.callReject != prev.callReject) {
             acks.callReject = f.callReject
             changed = true
-            if (TapTest.isActive) TapTest.record("hold") else OButton.onHold(1)
+            if (f.callReject != 0 && prev.callReject == 0) {
+                if (TapTest.isActive) TapTest.record("hold") else OButton.onHold(1)
+            }
         }
         if (f.callRejectWithSms != prev.callRejectWithSms) {
             press("Reject with SMS"); acks.callRejectWithSms = f.callRejectWithSms

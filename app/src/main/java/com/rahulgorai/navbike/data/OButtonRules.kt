@@ -65,6 +65,10 @@ object OButtonRules {
         key(OContext.MUSIC_PAUSED, Gesture.TAP1) to OAction.PLAY_PAUSE,
         key(OContext.MUSIC_PAUSED, Gesture.TAP2) to OAction.NEXT_TRACK,
         key(OContext.MUSIC_PAUSED, Gesture.TAP3) to OAction.PREVIOUS_TRACK,
+        // Holds are reliable on this cluster where quick multi-taps aren't: next while playing,
+        // previous while paused.
+        key(OContext.MUSIC_PLAYING, Gesture.HOLD) to OAction.NEXT_TRACK,
+        key(OContext.MUSIC_PAUSED, Gesture.HOLD) to OAction.PREVIOUS_TRACK,
         key(OContext.IDLE, Gesture.TAP1) to OAction.PLAY_PAUSE,
         key(OContext.IDLE, Gesture.HOLD) to OAction.NAVIGATE_HOME,
     )

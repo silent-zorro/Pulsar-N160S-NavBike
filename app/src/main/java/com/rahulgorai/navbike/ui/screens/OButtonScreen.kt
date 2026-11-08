@@ -99,7 +99,7 @@ fun OButtonScreen(onBack: () -> Unit) {
             Text("What ○ does, and when", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(4.dp))
             Text(
-                "The right-hand ○ button on the left switch. The cluster reports a tap or a 3-second hold; Nav Bike tells 1, 2 and 3 taps apart by timing.",
+                "The right-hand ○ button on the left switch. The cluster reports a tap or a 3-second hold. It ignores a second tap within about a second, so for 2 or 3 taps leave about 1.5 s between them — holds are quicker and more reliable.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
