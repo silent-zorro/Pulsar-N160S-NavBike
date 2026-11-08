@@ -44,10 +44,13 @@ object PhoneStatusReader {
         val dnd = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
             ?.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN } ?: false
         val live = AppState.now
-        // Priority: real call > one-off message > standing message > ○ button mode (song / idle text).
+        // Priority: real call > one-off message (lane alerts) > standing > nav ETA/distance > ○ mode (song / idle).
         val msg = live.message?.takeIf { it.until > System.currentTimeMillis() && live.call == CallStateCode.NONE }
             ?: if (com.rahulgorai.navbike.cluster.StandingMessage.visible()) com.rahulgorai.navbike.ClusterMessage(
                 com.rahulgorai.navbike.cluster.StandingMessage.text(),
+                com.rahulgorai.navbike.cluster.OButton.style(), Long.MAX_VALUE,
+            ) else if (com.rahulgorai.navbike.cluster.NavBottomText.active()) com.rahulgorai.navbike.ClusterMessage(
+                com.rahulgorai.navbike.cluster.NavBottomText.text(),
                 com.rahulgorai.navbike.cluster.OButton.style(), Long.MAX_VALUE,
             ) else if (com.rahulgorai.navbike.cluster.OButton.active) com.rahulgorai.navbike.ClusterMessage(
                 com.rahulgorai.navbike.cluster.OButton.displayText(),
@@ -55,6 +58,10 @@ object PhoneStatusReader {
             ) else null
         val (state, name) = com.rahulgorai.navbike.cluster.DisplayDriver.resolve(
             msg?.style ?: live.call, msg?.text ?: live.caller, borrowed = msg != null,
+            // ETA / distance changes every few seconds: try updating it in place (no ENDED gap).
+            live = msg != null && live.message?.takeIf { it.until > System.currentTimeMillis() } == null &&
+                !com.rahulgorai.navbike.cluster.StandingMessage.visible() &&
+                com.rahulgorai.navbike.cluster.NavBottomText.active(),
         )
         return PhoneStatus(
             volume = vol, headset = headset, batteryLevel = level, signal = signal.coerceIn(0, 4), dnd = dnd,

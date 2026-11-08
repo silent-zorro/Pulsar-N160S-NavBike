@@ -24,22 +24,26 @@ object DisplayDriver {
     private var targetState = CallStateCode.NONE
     private var targetText = ""
     private var targetBorrowed = false
+    private var targetLive = false
     /** What was last actually sent, for logging real changes only. */
     private var sentState = CallStateCode.NONE
     private var sentText = ""
 
     @Synchronized
-    fun resolve(state: CallStateCode, text: String, borrowed: Boolean, now: Long = System.currentTimeMillis()): Pair<CallStateCode, String> {
+    fun resolve(state: CallStateCode, text: String, borrowed: Boolean, live: Boolean = false, now: Long = System.currentTimeMillis()): Pair<CallStateCode, String> {
         val changed = state != targetState || text != targetText
         if (changed) {
             val leavingBorrowedCall = targetBorrowed && targetState in CALL_STATES
             val toRealCall = !borrowed && state in CALL_STATES
-            if (leavingBorrowedCall && !toRealCall && state != CallStateCode.ENDED) {
+            // Live text (nav ETA / distance) changing within the same call state: update in place.
+            val inPlace = live && targetLive && state == targetState
+            if (inPlace) AppState.log("Display: live update '${text}'")
+            if (!inPlace && leavingBorrowedCall && !toRealCall && state != CallStateCode.ENDED) {
                 // One gap per change. The target moves now, so the next beat doesn't re-trigger.
                 endedUntil = now + ENDED_MS
                 main.postDelayed({ ClusterLink.pushGeneral() }, ENDED_MS + 50)
             }
-            targetState = state; targetText = text; targetBorrowed = borrowed
+            targetState = state; targetText = text; targetBorrowed = borrowed; targetLive = live
         }
         val out = if (now < endedUntil) CallStateCode.ENDED to "" else state to text
         if (out.first != sentState || out.second != sentText) {

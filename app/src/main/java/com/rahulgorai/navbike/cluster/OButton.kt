@@ -56,6 +56,7 @@ object OButton {
             val live = AppState.now
             if (!s.full || live.link != LinkState.READY || live.call != CallStateCode.NONE) return false
             if (live.message != null && live.message.until > System.currentTimeMillis()) return false
+            if (NavBottomText.clusterOwnsBottom()) return false
             return when (s.oButtonWhen) {
                 OButtonWhen.OFF -> false
                 OButtonWhen.WITH_MUSIC -> live.music != null
@@ -77,7 +78,7 @@ object OButton {
 
     /** Any call display Nav Bike is showing itself (song, standing/one-off message, tap test). */
     val displayBorrowed: Boolean
-        get() = active || StandingMessage.visible() || TapTest.isActive ||
+        get() = active || StandingMessage.visible() || TapTest.isActive || NavBottomText.active() ||
             (AppState.now.message?.let { it.until > System.currentTimeMillis() && it.text.isNotEmpty() } ?: false)
 
     /** Whether ○ presses in the current situation can reach the phone at all. */

@@ -16,6 +16,15 @@ enum class LinkMode {
 
 enum class TextMode { AUTO, INSTRUCTION, ROAD }
 
+/** What the cluster's bottom display shows while navigating (outside alerts and calls). */
+enum class NavBottom(val label: String) {
+    CLUSTER("Cluster's own (Nav Bike stays out)"),
+    BIKE_TEXT("Song / Nav Bike text"),
+    ETA("Arrival time"),
+    DISTANCE("Distance left"),
+    ALTERNATE("Arrival time and distance, switching"),
+}
+
 /** Which manoeuvres get a lane / keep alert in the bottom display. */
 enum class LaneScope(val label: String) { LANES("Keep, fork, ramp, merge"), ALL_TURNS("Every turn") }
 
@@ -66,6 +75,9 @@ data class SettingsState(
     val laneAlerts: Boolean = true,
     val laneAlertMeters: Int = 150,
     val laneScope: LaneScope = LaneScope.LANES,
+    val navBottom: NavBottom = NavBottom.ALTERNATE,
+    /** Switch interval for [NavBottom.ALTERNATE]. */
+    val navBottomSeconds: Int = 2,
     /** Message shown in the bottom display while connected and not navigating. */
     val standingEnabled: Boolean = false,
     val standingText: String = "",
@@ -137,6 +149,8 @@ object Settings {
             laneAlerts = p.getBoolean("lane_alerts", d.laneAlerts),
             laneAlertMeters = p.getInt("lane_meters", d.laneAlertMeters),
             laneScope = p.enum("lane_scope", d.laneScope),
+            navBottom = p.enum("nav_bottom", d.navBottom),
+            navBottomSeconds = p.getInt("nav_bottom_secs", d.navBottomSeconds),
             standingEnabled = p.getBoolean("standing_on", d.standingEnabled),
             standingText = p.getString("standing_text", d.standingText)!!,
             standingSeconds = p.getInt("standing_secs", d.standingSeconds),
@@ -164,6 +178,7 @@ object Settings {
             .putStringSet("o_rules", OButtonRules.encode(s.oButtonRules)).putString("idle_text", s.idleText)
             .putBoolean("lane_alerts", s.laneAlerts).putInt("lane_meters", s.laneAlertMeters)
             .putString("lane_scope", s.laneScope.name)
+            .putString("nav_bottom", s.navBottom.name).putInt("nav_bottom_secs", s.navBottomSeconds)
             .putBoolean("standing_on", s.standingEnabled).putString("standing_text", s.standingText)
             .putInt("standing_secs", s.standingSeconds)
             .putString("theme", s.themeMode.name).putBoolean("dynamic_color", s.dynamicColor)

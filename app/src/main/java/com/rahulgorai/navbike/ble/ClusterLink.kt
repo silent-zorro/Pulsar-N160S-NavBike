@@ -223,6 +223,7 @@ object ClusterLink {
                 com.rahulgorai.navbike.cluster.OButton.active ||
                 com.rahulgorai.navbike.cluster.StandingMessage.visible() ||
                 com.rahulgorai.navbike.cluster.TapTest.isActive ||
+                com.rahulgorai.navbike.cluster.NavBottomText.active() ||
                 (AppState.now.message?.let { it.until > System.currentTimeMillis() } ?: false)
             handler.postDelayed(this, when {
                 oActive -> FAST_POLL_MS

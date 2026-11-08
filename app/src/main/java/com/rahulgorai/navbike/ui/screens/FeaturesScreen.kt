@@ -133,6 +133,29 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, onOpenOBu
                 SwitchRow("Blink arrow near the turn", "Under 100 m, like Ride Connect does", s.blink, { v -> Settings.update { it.copy(blink = v) } })
             }
 
+            // Bottom display while navigating
+            Section("Bottom display while navigating") {
+                Explainer("What shows in the cluster's bottom display during Google Maps navigation when there's no lane alert or call. Arrival time and distance come from Maps.")
+                ChoiceRow(
+                    "Show", null, s.navBottom, com.rahulgorai.navbike.data.NavBottom.entries,
+                    label = { it.label }, onPick = { v -> Settings.update { it.copy(navBottom = v) } },
+                )
+                if (s.navBottom == com.rahulgorai.navbike.data.NavBottom.ALTERNATE) {
+                    ChoiceRow(
+                        "Switch every", null, s.navBottomSeconds, listOf(2, 3, 5),
+                        label = { "$it seconds" }, onPick = { v -> Settings.update { it.copy(navBottomSeconds = v) } },
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Explainer(
+                    when (s.navBottom) {
+                        com.rahulgorai.navbike.data.NavBottom.CLUSTER -> "Nav Bike leaves the bottom display to the cluster while navigating. The ○ button then only works during calls."
+                        com.rahulgorai.navbike.data.NavBottom.BIKE_TEXT -> "Shows the song or your \"Keep ○ active\" text, as before."
+                        else -> "Shows like a call (call icon on) so the ○ button keeps working. e.g. ETA 9.45 PM · 12.4 KM LEFT"
+                    },
+                )
+            }
+
             // Lane / keep alerts
             Section("Lane and keep alerts") {
                 Explainer("Your cluster's top display only shows the distance, never Google Maps' words. So before a split, Nav Bike shows a short alert in the bottom display — like KEEP RIGHT - FLYOVER — and takes it down once you've passed. It works whenever Maps says keep left / right, fork, ramp or merge; Maps doesn't share its lane pictures with other apps.")

@@ -32,3 +32,18 @@ class LaneTextTest {
         assertEquals(Turn.STRAIGHT, MapsNavParser.parse(MapsNavParser.Raw(title = "2 km · Take the ferry", text = null, subText = null))!!.turn)
     }
 }
+
+class NavBottomTextTest {
+    private fun nav(total: Int) = com.rahulgorai.navbike.maps.NavState(
+        "Turn left", "Turn left", Turn.TURN_LEFT, 0, 300, total, 9, 5, false, 1,
+    )
+
+    @Test fun etaUsesDotsTheClusterCanDraw() {
+        assertEquals("ETA 9.05 PM", com.rahulgorai.navbike.cluster.NavBottomText.eta(nav(5000)))
+    }
+
+    @Test fun distanceUnits() {
+        assertEquals("850 M LEFT", com.rahulgorai.navbike.cluster.NavBottomText.distance(nav(850)))
+        assertEquals("12.4 KM LEFT", com.rahulgorai.navbike.cluster.NavBottomText.distance(nav(12_400)))
+    }
+}
