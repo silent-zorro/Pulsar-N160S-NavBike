@@ -133,6 +133,20 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, onOpenOBu
                 SwitchRow("Blink arrow near the turn", "Under 100 m, like Ride Connect does", s.blink, { v -> Settings.update { it.copy(blink = v) } })
             }
 
+            // Lane / keep alerts
+            Section("Lane and keep alerts") {
+                Explainer("Your cluster's top display only shows the distance, never Google Maps' words. So before a split, Nav Bike shows a short alert in the bottom display — like KEEP RIGHT - FLYOVER — and takes it down once you've passed. It works whenever Maps says keep left / right, fork, ramp or merge; Maps doesn't share its lane pictures with other apps.")
+                SwitchRow("Lane and keep alerts", "Uses the caller-name area, with the call icon", s.laneAlerts, { v -> Settings.update { it.copy(laneAlerts = v) } })
+                ChoiceRow(
+                    "Show it from", null, s.laneAlertMeters, listOf(100, 150, 200, 300, 500),
+                    label = { "$it m before" }, onPick = { v -> Settings.update { it.copy(laneAlertMeters = v) } },
+                )
+                ChoiceRow(
+                    "For", null, s.laneScope, com.rahulgorai.navbike.data.LaneScope.entries,
+                    label = { it.label }, onPick = { v -> Settings.update { it.copy(laneScope = v) } },
+                )
+            }
+
             // 2 — smoothing
             Section("Smooth distance countdown") {
                 Explainer("Google Maps only updates its distance in steps (6.6 km, 6.5 km…). Between steps Nav Bike counts down using your speed, never going past the next step Maps will show.")

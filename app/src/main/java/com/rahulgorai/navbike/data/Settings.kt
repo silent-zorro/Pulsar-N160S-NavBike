@@ -16,6 +16,9 @@ enum class LinkMode {
 
 enum class TextMode { AUTO, INSTRUCTION, ROAD }
 
+/** Which manoeuvres get a lane / keep alert in the bottom display. */
+enum class LaneScope(val label: String) { LANES("Keep, fork, ramp, merge"), ALL_TURNS("Every turn") }
+
 enum class ThemeMode { AUTO, LIGHT, DARK }
 
 /** What a remappable cluster button does. */
@@ -59,6 +62,10 @@ data class SettingsState(
     val oButtonRules: Map<String, OAction> = emptyMap(),
     /** What the bottom display shows when ○ is held active with nothing playing. */
     val idleText: String = "NAV BIKE",
+    /** Lane / keep alerts in the bottom display before splits ("KEEP RIGHT - FLYOVER"). */
+    val laneAlerts: Boolean = true,
+    val laneAlertMeters: Int = 150,
+    val laneScope: LaneScope = LaneScope.LANES,
     /** Message shown in the bottom display while connected and not navigating. */
     val standingEnabled: Boolean = false,
     val standingText: String = "",
@@ -127,6 +134,9 @@ object Settings {
                 if (!p.getBoolean("reject_sms", true)) mapOf(OButtonRules.key(OContext.INCOMING_CALL, Gesture.HOLD) to OAction.REJECT_CALL) else emptyMap()
             },
             idleText = p.getString("idle_text", d.idleText)!!,
+            laneAlerts = p.getBoolean("lane_alerts", d.laneAlerts),
+            laneAlertMeters = p.getInt("lane_meters", d.laneAlertMeters),
+            laneScope = p.enum("lane_scope", d.laneScope),
             standingEnabled = p.getBoolean("standing_on", d.standingEnabled),
             standingText = p.getString("standing_text", d.standingText)!!,
             standingSeconds = p.getInt("standing_secs", d.standingSeconds),
@@ -152,6 +162,8 @@ object Settings {
             .putString("btn_media", s.launchMediaAction.name)
             .putString("o_when", s.oButtonWhen.name).putString("music_button_style", s.musicButtonStyle.name)
             .putStringSet("o_rules", OButtonRules.encode(s.oButtonRules)).putString("idle_text", s.idleText)
+            .putBoolean("lane_alerts", s.laneAlerts).putInt("lane_meters", s.laneAlertMeters)
+            .putString("lane_scope", s.laneScope.name)
             .putBoolean("standing_on", s.standingEnabled).putString("standing_text", s.standingText)
             .putInt("standing_secs", s.standingSeconds)
             .putString("theme", s.themeMode.name).putBoolean("dynamic_color", s.dynamicColor)

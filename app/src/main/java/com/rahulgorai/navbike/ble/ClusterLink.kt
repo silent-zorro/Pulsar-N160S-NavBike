@@ -103,6 +103,7 @@ object ClusterLink {
         if (!navActive) AppState.log("Navigation started: ${n.instruction}")
         navActive = true
         nav.update(n)
+        com.rahulgorai.navbike.cluster.LaneAlerts.onNav(n)
         stopFramesLeft = 0
         handler.removeCallbacks(navOnlyIdle)
         ensureConnected()
@@ -114,6 +115,7 @@ object ClusterLink {
         if (!navActive) return@post
         AppState.log("Navigation ended — clearing cluster")
         navActive = false
+        com.rahulgorai.navbike.cluster.LaneAlerts.onNavEnded()
         com.rahulgorai.navbike.cluster.StandingMessage.restart()
         nav.clear()
         stopFramesLeft = 3

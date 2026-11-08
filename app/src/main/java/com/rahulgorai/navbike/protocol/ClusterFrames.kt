@@ -63,13 +63,6 @@ object ClusterFrames {
 
     private var heartbeat = 0
 
-    /** Prefix the caller-name field (classic frame). Toggled from the Test tab. */
-    @Volatile var padName = false
-
-    /**
-     * What goes in front of the name when [padName] is on (Test tab experiments only).
-     */
-    @Volatile var padBytes: ByteArray = byteArrayOf(' '.code.toByte())
 
     fun general(gen: ProtocolGen, s: PhoneStatus, a: Acks): ByteArray =
         if (gen == ProtocolGen.V2) generalV2(s, a) else generalClassic(s, a)
@@ -97,11 +90,11 @@ object ClusterFrames {
         b[15] = s.alertCount.coerceIn(0, 255).toByte()
         b[16] = a.alertsGet.toByte()
         if (s.callState in CALL_STATES_WITH_NAME) {
-            val text = ascii(s.callerName, 29)
+            val text = ascii(s.callerName, 30)
             if (text.isNotEmpty()) {
-                // Off by default: the missing first letter turned out to be V2 frames being read
-                // as Classic (HCI capture). Kept switchable for the Test tab's name tests.
-                val name = if (padName) padBytes + text else text
+                // Classic: length at byte 20, text from byte 21 (verified on the bike — the earlier
+                // "missing first letter" was V2 frames being read as Classic).
+                val name = text
                 b[18] = 1
                 b[20] = name.size.toByte()
                 System.arraycopy(name, 0, b, 21, name.size)

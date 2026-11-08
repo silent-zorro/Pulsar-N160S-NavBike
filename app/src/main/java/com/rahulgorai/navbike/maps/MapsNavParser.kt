@@ -201,7 +201,8 @@ object ManeuverParser {
                 if (left) Turn.U_TURN_LEFT else if (right) Turn.U_TURN_RIGHT
                 else if (leftHandTraffic) Turn.U_TURN_RIGHT else Turn.U_TURN_LEFT
             has("arrive", "destination", "you have arrived") -> Turn.DESTINATION_REACHED
-            has("ferry") -> if (has("train")) Turn.FERRY_TRAIN else Turn.FERRY
+            // The N160 S has no ferry glyphs (bike test) — keep going straight; the text says why.
+            has("ferry") -> Turn.STRAIGHT
             has("sharp") && left -> Turn.TURN_SHARP_LEFT
             has("sharp") && right -> Turn.TURN_SHARP_RIGHT
             has("slight") && left -> Turn.TURN_SLIGHT_LEFT

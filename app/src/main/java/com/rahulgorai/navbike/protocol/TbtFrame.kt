@@ -50,9 +50,15 @@ object TbtFrame {
         DESTINATION_REACHED(72),
         WRONG_WAY(66);
 
+        /** False for icons the N160 S cluster doesn't draw (checked on the bike). */
+        val supportedOnN160S: Boolean get() = this !in UNSUPPORTED
+
         /** Blinking variant, only for symbols the official app is known to blink. */
         val blinkCode: Int get() = if (this in BLINKABLE) code + 32 else code
     }
+
+    /** Arrow codes the N160 S cluster leaves blank; never sent during navigation. */
+    private val UNSUPPORTED = setOf(Turn.FERRY, Turn.FERRY_TRAIN, Turn.WRONG_WAY)
 
     private val BLINKABLE = setOf(
         Turn.WRONG_WAY, Turn.TURN_SLIGHT_LEFT, Turn.TURN_SLIGHT_RIGHT, Turn.TURN_SHARP_LEFT,

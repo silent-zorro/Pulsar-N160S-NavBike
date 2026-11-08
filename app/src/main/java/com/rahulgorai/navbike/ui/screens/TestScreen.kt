@@ -106,7 +106,7 @@ fun TestScreen(bottomInset: Dp) {
                 SwitchRow("Blinking version", "The +32 code Ride Connect uses under 100 m", blinkTest, { blinkTest = it })
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Turn.entries.forEach { t ->
+                    Turn.entries.filter { it.supportedOnN160S }.forEach { t ->
                         TertiaryButton(
                             t.label(),
                             {
@@ -130,8 +130,6 @@ fun TestScreen(bottomInset: Dp) {
             }
 
             TapTestSection()
-
-            NameFieldSection()
 
             Section("Alerts") {
                 Explainer("Sends a WhatsApp-style alert and bumps the unread count. On the N160 S this only lights an icon, per the owner's manual.")
@@ -190,39 +188,6 @@ private fun sendTurn(turn: Turn, step: Int, blink: Boolean) {
 }
 
 
-/** Runs [com.rahulgorai.navbike.cluster.NameFieldTest] and shows which text is on the cluster now. */
-@Composable
-private fun NameFieldSection() {
-    val running by com.rahulgorai.navbike.cluster.NameFieldTest.current.collectAsStateWithLifecycle()
-    var pad by remember { mutableStateOf(com.rahulgorai.navbike.protocol.ClusterFrames.padName) }
-    Section("Caller-name area") {
-        Explainer(
-            "Shows ${com.rahulgorai.navbike.cluster.NameFieldTest.SAMPLES.joinToString(", ")} — " +
-                "${com.rahulgorai.navbike.cluster.NameFieldTest.STEP_SECONDS} s each. Write down what the cluster shows for each one.",
-        )
-        SwitchRow("Add a leading space", "Run once with this on and once off", pad, { v ->
-            pad = v
-            com.rahulgorai.navbike.protocol.ClusterFrames.padName = v
-        })
-        Spacer(Modifier.height(8.dp))
-        if (running != null) {
-            StatusRow(true, "Now on the cluster: $running", "")
-            Spacer(Modifier.height(8.dp))
-            TertiaryButton("Stop", { com.rahulgorai.navbike.cluster.NameFieldTest.stop() }, Modifier.fillMaxWidth())
-        } else {
-            TertiaryButton("Run name test", { com.rahulgorai.navbike.cluster.NameFieldTest.start(pad) }, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
-            TertiaryButton("Run padding test (RAHUL × ${com.rahulgorai.navbike.cluster.NameFieldTest.PADS.size})", {
-                com.rahulgorai.navbike.cluster.NameFieldTest.startPadTest()
-            }, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Padding test: note which numbers show all five letters R A H U L.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
 
 
 /** Live list of ○ presses as the phone receives them (see [com.rahulgorai.navbike.cluster.TapTest]). */

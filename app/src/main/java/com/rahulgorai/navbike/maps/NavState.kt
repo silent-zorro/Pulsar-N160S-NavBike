@@ -21,8 +21,10 @@ data class NavState(
     val receivedAt: Long = System.currentTimeMillis(),
 ) {
     fun symbolCode(blink: Boolean, step: Int = stepMeters): Int {
-        val near = step in 0 until BLINK_UNDER_METERS && turn != TbtFrame.Turn.STRAIGHT
-        return if (blink && near) turn.blinkCode else turn.code
+        // An icon the cluster can't draw would leave a stale arrow; go straight instead.
+        val t = if (turn.supportedOnN160S) turn else TbtFrame.Turn.STRAIGHT
+        val near = step in 0 until BLINK_UNDER_METERS && t != TbtFrame.Turn.STRAIGHT
+        return if (blink && near) t.blinkCode else t.code
     }
 
     fun toFrame(blink: Boolean, step: Int = stepMeters, total: Int = totalMeters, text: String = clusterText, ack: Int = 0): ByteArray =

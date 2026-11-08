@@ -28,23 +28,6 @@ object DisplayDriver {
     private var sentState = CallStateCode.NONE
     private var sentText = ""
 
-    /** Short gap used to clear the cluster's ○ latch after a press on a borrowed display. */
-    const val REARM_MS = 400L
-
-    /**
-     * End the borrowed call for [REARM_MS], then show it again. The cluster latches "accepted"
-     * after a ○ tap and ignores further taps until the call display ends; this clears it so the
-     * next tap counts. Not used on real calls (there a tap really answers).
-     */
-    @Synchronized
-    fun rearm(reason: String) {
-        val now = System.currentTimeMillis()
-        endedUntil = maxOf(endedUntil, now + REARM_MS)
-        AppState.log("Display: re-arm ($reason)")
-        ClusterLink.pushGeneral()
-        main.postDelayed({ ClusterLink.pushGeneral() }, REARM_MS + 30)
-    }
-
     @Synchronized
     fun resolve(state: CallStateCode, text: String, borrowed: Boolean, now: Long = System.currentTimeMillis()): Pair<CallStateCode, String> {
         val changed = state != targetState || text != targetText
