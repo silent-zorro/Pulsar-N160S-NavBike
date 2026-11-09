@@ -29,6 +29,20 @@ object DisplayDriver {
     private var sentState = CallStateCode.NONE
     private var sentText = ""
 
+    /**
+     * A fresh link: the cluster dropped its call display when the link went, so forget what we
+     * think it shows and open with a short ENDED. The first borrowed text then arrives as a new
+     * call start, which is when the cluster reads the name. (Bike log 2026-11-09: after an
+     * auto-reconnect the standing message stayed blank until it was toggled off and on.)
+     */
+    @Synchronized
+    fun onConnected(now: Long = System.currentTimeMillis()) {
+        targetState = CallStateCode.NONE; targetText = ""; targetBorrowed = false; targetLive = false
+        sentState = CallStateCode.NONE; sentText = ""
+        endedUntil = now + ENDED_MS
+        main.postDelayed({ ClusterLink.pushGeneral() }, ENDED_MS + 50)
+    }
+
     @Synchronized
     fun resolve(state: CallStateCode, text: String, borrowed: Boolean, live: Boolean = false, now: Long = System.currentTimeMillis()): Pair<CallStateCode, String> {
         val changed = state != targetState || text != targetText

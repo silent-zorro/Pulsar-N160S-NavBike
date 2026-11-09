@@ -387,11 +387,13 @@ private fun StandingMessageEditor() {
     var draft by remember(s.standingText) { mutableStateOf(s.standingText) }
     // Tick once a second so the "x s left" status counts down on screen.
     var tick by remember { mutableIntStateOf(0) }
-    // Only a timed message needs a live countdown; otherwise don't redraw every second.
+    // Watch the live state too: connecting, navigating or a call changes what's showing.
+    val live by AppState.live.collectAsStateWithLifecycle()
+    // Only a timed message needs a per-second countdown.
     val counting = s.standingEnabled && s.standingSeconds > 0
     androidx.compose.runtime.LaunchedEffect(counting) { while (counting) { kotlinx.coroutines.delay(1000); tick++ } }
-    val showing = remember(tick, s) { com.rahulgorai.navbike.cluster.StandingMessage.visible() }
-    val left = remember(tick, s) { com.rahulgorai.navbike.cluster.StandingMessage.secondsLeft() }
+    val showing = remember(tick, s, live.link, live.nav == null, live.call, live.message) { com.rahulgorai.navbike.cluster.StandingMessage.visible() }
+    val left = remember(tick, s, live.link, live.nav == null) { com.rahulgorai.navbike.cluster.StandingMessage.secondsLeft() }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -452,8 +454,9 @@ private fun StandingMessageEditor() {
         badText = when {
             !s.standingEnabled -> "Off"
             draft.isBlank() -> "Type a message to show"
-            AppState.now.nav != null -> "Hidden while navigating"
-            AppState.now.link != LinkState.READY -> "Shows when the bike connects"
+            live.nav != null -> "Hidden while navigating"
+            live.link != LinkState.READY -> "Shows when the bike connects"
+            live.call != com.rahulgorai.navbike.protocol.CallStateCode.NONE -> "Hidden during the call"
             else -> "Not showing — tap Show now to restart the timer"
         },
     )

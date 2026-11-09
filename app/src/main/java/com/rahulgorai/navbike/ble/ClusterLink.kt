@@ -357,6 +357,7 @@ object ClusterLink {
         ready = true
         AppState.log("Cluster ready (MTU ${AppState.diagNow.mtu}, ${if (Settings.now.full) "full" else "nav-only"} mode)")
         setLink(LinkState.READY)
+        com.rahulgorai.navbike.cluster.DisplayDriver.onConnected()
         com.rahulgorai.navbike.cluster.StandingMessage.restart()
         if (Settings.now.full) {
             ControlRouter.onConnected()
