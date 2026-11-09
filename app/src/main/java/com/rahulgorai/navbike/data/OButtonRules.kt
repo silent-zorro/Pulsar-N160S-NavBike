@@ -60,12 +60,9 @@ object OButtonRules {
         key(OContext.INCOMING_CALL, Gesture.HOLD) to OAction.REJECT_WITH_SMS,
         key(OContext.ONGOING_CALL, Gesture.HOLD) to OAction.END_CALL,
         key(OContext.MUSIC_PLAYING, Gesture.TAP1) to OAction.PLAY_PAUSE,
-        key(OContext.MUSIC_PLAYING, Gesture.TAP2) to OAction.NEXT_TRACK,
-        key(OContext.MUSIC_PLAYING, Gesture.TAP3) to OAction.PREVIOUS_TRACK,
         key(OContext.MUSIC_PAUSED, Gesture.TAP1) to OAction.PLAY_PAUSE,
-        key(OContext.MUSIC_PAUSED, Gesture.TAP2) to OAction.NEXT_TRACK,
-        key(OContext.MUSIC_PAUSED, Gesture.TAP3) to OAction.PREVIOUS_TRACK,
-        // Holds are reliable on this cluster where quick multi-taps aren't: next while playing,
+        // No 2/3-tap defaults: the N160 S drops a second tap within ~1.2 s, and mapping them makes
+        // every single tap wait ~2 s. Holds do the skipping instead: next while playing,
         // previous while paused.
         key(OContext.MUSIC_PLAYING, Gesture.HOLD) to OAction.NEXT_TRACK,
         key(OContext.MUSIC_PAUSED, Gesture.HOLD) to OAction.PREVIOUS_TRACK,

@@ -16,8 +16,9 @@ class OButtonRulesTest {
         assertEquals(OAction.ANSWER_CALL, OButtonRules.resolve(none, OContext.INCOMING_CALL, Gesture.TAP1))
         assertEquals(OAction.REJECT_WITH_SMS, OButtonRules.resolve(none, OContext.INCOMING_CALL, Gesture.HOLD))
         assertEquals(OAction.PLAY_PAUSE, OButtonRules.resolve(none, OContext.MUSIC_PLAYING, Gesture.TAP1))
-        assertEquals(OAction.NEXT_TRACK, OButtonRules.resolve(none, OContext.MUSIC_PLAYING, Gesture.TAP2))
-        assertEquals(OAction.PREVIOUS_TRACK, OButtonRules.resolve(none, OContext.MUSIC_PLAYING, Gesture.TAP3))
+        assertEquals(OAction.NEXT_TRACK, OButtonRules.resolve(none, OContext.MUSIC_PLAYING, Gesture.HOLD))
+        assertEquals(OAction.PREVIOUS_TRACK, OButtonRules.resolve(none, OContext.MUSIC_PAUSED, Gesture.HOLD))
+        assertEquals(OAction.NOTHING, OButtonRules.resolve(none, OContext.MUSIC_PLAYING, Gesture.TAP2))
         assertEquals(OAction.NOTHING, OButtonRules.resolve(none, OContext.INCOMING_CALL, Gesture.TAP2))
     }
 
@@ -33,7 +34,7 @@ class OButtonRulesTest {
 
     @Test fun answeringIsNotDelayedByTheTapWindow() {
         assertFalse(OButtonRules.needsCountWindow(none, OContext.INCOMING_CALL))
-        assertTrue(OButtonRules.needsCountWindow(none, OContext.MUSIC_PLAYING))
+        assertFalse(OButtonRules.needsCountWindow(none, OContext.MUSIC_PLAYING))
         val m = mapOf(OButtonRules.key(OContext.INCOMING_CALL, Gesture.TAP2) to OAction.REJECT_CALL)
         assertTrue(OButtonRules.needsCountWindow(m, OContext.INCOMING_CALL))
     }
