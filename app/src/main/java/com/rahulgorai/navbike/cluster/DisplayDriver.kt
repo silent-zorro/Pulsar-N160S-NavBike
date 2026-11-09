@@ -37,7 +37,6 @@ object DisplayDriver {
             val toRealCall = !borrowed && state in CALL_STATES
             // Live text (nav ETA / distance) changing within the same call state: update in place.
             val inPlace = live && targetLive && state == targetState
-            if (inPlace) AppState.log("Display: live update '${text}'")
             if (!inPlace && leavingBorrowedCall && !toRealCall && state != CallStateCode.ENDED) {
                 // One gap per change. The target moves now, so the next beat doesn't re-trigger.
                 endedUntil = now + ENDED_MS
@@ -47,7 +46,8 @@ object DisplayDriver {
         }
         val out = if (now < endedUntil) CallStateCode.ENDED to "" else state to text
         if (out.first != sentState || out.second != sentText) {
-            AppState.log("Display: ${out.first.name.lowercase()}" + (if (out.second.isNotEmpty()) " '${out.second}'" else "") + (if (borrowed) " (borrowed)" else ""))
+            // Nav ETA / distance switches every few seconds — not worth a log line each time.
+            if (!(live && targetLive && out.first == sentState)) AppState.log("Display: ${out.first.name.lowercase()}" + (if (out.second.isNotEmpty()) " '${out.second}'" else "") + (if (borrowed) " (borrowed)" else ""))
             sentState = out.first; sentText = out.second
         }
         return out

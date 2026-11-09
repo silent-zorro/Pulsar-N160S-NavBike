@@ -47,3 +47,10 @@ class NavBottomTextTest {
         assertEquals("12.4 KM LEFT", com.rahulgorai.navbike.cluster.NavBottomText.distance(nav(12_400)))
     }
 }
+
+class LaneTextSideWordsTest {
+    @Test fun sideWordsAreNotRoadNames() {
+        assertEquals("TURN RIGHT", LaneText.build(Turn.TURN_RIGHT, "Turn right to stay on the right", "the right"))
+        assertEquals("KEEP LEFT", LaneText.build(Turn.KEEP_LEFT, "Keep left", "the left lane"))
+    }
+}

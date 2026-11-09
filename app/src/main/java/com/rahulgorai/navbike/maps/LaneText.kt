@@ -39,8 +39,10 @@ object LaneText {
     /** "KEEP RIGHT - FLYOVER", "KEEP LEFT - NH 48", or just "KEEP LEFT"; at most [max] chars. */
     fun build(turn: Turn, instruction: String, road: String, max: Int = 30): String {
         val lower = instruction.lowercase(Locale.ROOT)
-        val detail = LANDMARKS.firstOrNull { (k, _) -> k in lower }?.second
-            ?: road.uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9 .]"), " ").replace(Regex(" {2,}"), " ").trim()
+        val roadText = road.uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9 .]"), " ").replace(Regex(" {2,}"), " ").trim()
+            // "…stay on the right" isn't a road name.
+            .takeUnless { it.matches(Regex("(THE )?(LEFT|RIGHT|STRAIGHT)( LANE| SIDE)?")) } ?: ""
+        val detail = LANDMARKS.firstOrNull { (k, _) -> k in lower }?.second ?: roadText
         val b = base(turn)
         val out = if (detail.isEmpty()) b else "$b - $detail"
         return out.take(max).trim()
