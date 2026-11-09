@@ -223,7 +223,7 @@ fun FeaturesScreen(onPickApps: () -> Unit, onOpenSettings: () -> Unit, onOpenOBu
 
             // 7 — calls
             Section("Calls and quick reply") {
-                SwitchRow("Calls on the cluster", "Caller name on the cluster; ○ actions are set under \"○ button actions\"", s.callsEnabled, { v -> Settings.update { it.copy(callsEnabled = v) } })
+                SwitchRow("Calls on the cluster", "Caller name on the cluster for phone and WhatsApp calls; ○ actions are set under \"○ button actions\"", s.callsEnabled, { v -> Settings.update { it.copy(callsEnabled = v) } })
                 if (!perms.phone || !perms.answer) StatusRow(false, "", "Needs Phone, Call log and Answer calls permissions")
                 Spacer(Modifier.height(10.dp))
                 TextSetting("Quick reply SMS", s.quickReply, "Riding, will call back") { v -> Settings.update { it.copy(quickReply = v) } }

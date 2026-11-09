@@ -39,7 +39,11 @@ object CallMonitor {
     private fun has(p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     fun progressSeconds(): Int =
-        if (activeSince > 0) ((System.currentTimeMillis() - activeSince) / 1000).toInt().coerceIn(0, 0xFFFF) else 0
+        if (activeSince > 0) ((System.currentTimeMillis() - activeSince) / 1000).toInt().coerceIn(0, 0xFFFF)
+        else VoipCalls.progressSeconds()
+
+    /** A phone (SIM) call is ringing or on; it outranks a WhatsApp call on the cluster. */
+    val onPhoneCall: Boolean get() = lastState != TelephonyManager.CALL_STATE_IDLE
 
     @Suppress("DEPRECATION")
     fun start(context: Context) = main.post {
@@ -95,7 +99,7 @@ object CallMonitor {
                 }
                 activeSince = 0
                 if (lastState != TelephonyManager.CALL_STATE_IDLE) publish(CallStateCode.ENDED)
-                main.postDelayed({ if (lastState == TelephonyManager.CALL_STATE_IDLE) publish(CallStateCode.NONE) }, 2000)
+                main.postDelayed({ if (lastState == TelephonyManager.CALL_STATE_IDLE && !VoipCalls.inCall) publish(CallStateCode.NONE) }, 2000)
             }
         }
         lastState = state
@@ -117,12 +121,17 @@ object CallMonitor {
 
     @Suppress("DEPRECATION")
     fun accept() = main.post {
+        if (!onPhoneCall && VoipCalls.accept()) return@post
         if (!has(Manifest.permission.ANSWER_PHONE_CALLS)) { AppState.log("Can't answer: 'Answer calls' permission missing"); return@post }
         try { ctx.getSystemService(TelecomManager::class.java)?.acceptRingingCall() } catch (e: Exception) { AppState.log("Answer failed: ${e.message}") }
     }
 
     @Suppress("DEPRECATION")
     fun reject(sendReply: Boolean) = main.post {
+        if (!onPhoneCall && VoipCalls.reject()) {
+            if (sendReply) AppState.log("Quick reply skipped: WhatsApp calls have no number")
+            return@post
+        }
         val replyTo = number
         rejectedByUs = lastState == TelephonyManager.CALL_STATE_RINGING
         if (has(Manifest.permission.ANSWER_PHONE_CALLS)) {

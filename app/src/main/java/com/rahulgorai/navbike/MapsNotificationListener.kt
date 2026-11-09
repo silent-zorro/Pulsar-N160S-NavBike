@@ -9,6 +9,7 @@ import com.rahulgorai.navbike.cluster.ControlRouter
 import com.rahulgorai.navbike.data.Settings
 import com.rahulgorai.navbike.maps.IconClassifier
 import com.rahulgorai.navbike.maps.MapsNavParser
+import com.rahulgorai.navbike.phone.VoipCalls
 import com.rahulgorai.navbike.protocol.AlertKind
 import com.rahulgorai.navbike.service.RideService
 
@@ -26,13 +27,20 @@ class MapsNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (isMapsNav(sbn)) handleMaps(sbn) else handleAlert(sbn)
+        when {
+            isMapsNav(sbn) -> handleMaps(sbn)
+            VoipCalls.isCallNotification(sbn) -> if (Settings.now.full) VoipCalls.onPosted(sbn)
+            else -> handleAlert(sbn)
+        }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (isMapsNav(sbn)) {
             AppState.set { it.copy(nav = null) }
             ClusterLink.onNavEnded()
+        } else if (VoipCalls.isCallNotification(sbn)) {
+            val others = try { activeNotifications?.toList().orEmpty() } catch (_: Exception) { emptyList() }
+            VoipCalls.onRemoved(sbn, others)
         }
     }
 
